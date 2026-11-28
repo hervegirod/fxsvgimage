@@ -426,7 +426,7 @@ public abstract class AbstractSVGConverter implements CSSProperties, NodeSVGConv
       if (paint instanceof Color) {
          Color color = (Color) paint;
          String colS = Utilities.convertColor(color);
-         buf.append("fill:").append(colS).append(";");
+         node.addAttribute("fill", colS);
       } else if (paint instanceof LinearGradient) {
          delegate.applyFillGradient(node, (LinearGradient) paint);
       } else if (paint instanceof RadialGradient) {

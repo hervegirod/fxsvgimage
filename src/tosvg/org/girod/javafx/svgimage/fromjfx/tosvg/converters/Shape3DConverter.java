@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2022, Hervé Girod
+Copyright (c) 2022, 2026 Hervé Girod
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -32,16 +32,19 @@ the project website at the project page on https://github.com/hervegirod/fxsvgim
  */
 package org.girod.javafx.svgimage.fromjfx.tosvg.converters;
 
+import java.util.Map;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Shape3D;
+import org.girod.javafx.svgimage.fromjfx.css.StyleConverter;
+import org.girod.javafx.svgimage.fromjfx.css.StyleResult;
 import org.girod.javafx.svgimage.fromjfx.tosvg.xml.XMLNode;
 
 /**
  * A converter which convert a Shape3D.
  *
- * @version 1.8
+ * @version 1.9.2
  */
 public class Shape3DConverter extends AbstractImageConverter {
    private Shape3D shape = null;
@@ -68,14 +71,17 @@ public class Shape3DConverter extends AbstractImageConverter {
    }
 
    @Override
-   public void applyStyle(XMLNode node, String clipID) {
-      if (clipID != null) {
-         StringBuilder buf = new StringBuilder();
-         String style = buf.toString();
+   public StyleResult applyStyle(XMLNode node, Map<String, String> parentProperties, String style) {
+      if (style != null) {
          if (!style.isEmpty()) {
-            node.addAttribute("style", style);
+            StyleResult styleResult = StyleConverter.convertStyle(shape, parentProperties, style);
+            if (styleResult != null) {
+               node.addAttribute("style", styleResult.style);
+               return styleResult;
+            }
          }
       }
+      return new StyleResult();
    }
 
    /**

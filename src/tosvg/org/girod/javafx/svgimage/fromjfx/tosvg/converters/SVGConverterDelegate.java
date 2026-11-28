@@ -34,6 +34,7 @@ package org.girod.javafx.svgimage.fromjfx.tosvg.converters;
 
 import java.io.File;
 import java.util.Iterator;
+import java.util.Map;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -49,13 +50,14 @@ import javafx.scene.shape.Shape;
 import javafx.scene.shape.Shape3D;
 import org.girod.javafx.svgimage.fromjfx.ConverterDelegate;
 import org.girod.javafx.svgimage.fromjfx.ConverterParameters;
+import org.girod.javafx.svgimage.fromjfx.css.StyleResult;
 import org.girod.javafx.svgimage.fromjfx.tosvg.xml.XMLNode;
 import org.girod.javafx.svgimage.fromjfx.tosvg.xml.XMLRoot;
 
 /**
  * The SVGConverterDelegate class allows to handle the effective conversion.
  *
- * @version 1.8
+ * @version 1.9.2
  */
 public class SVGConverterDelegate extends ConverterDelegate {
    private File file = null;
@@ -127,10 +129,10 @@ public class SVGConverterDelegate extends ConverterDelegate {
       defsNode.addChild(xmlPattern);
       xmlNode.addAttribute("fill", "url(#" + patternID + ")");
    }
-   
+
    public void applyFillGradient(XMLNode xmlNode, LinearGradient gradient) {
       applyFillGradient(xmlNode, gradient, false);
-   }   
+   }
 
    public void applyFillGradient(XMLNode xmlNode, LinearGradient gradient, boolean isDisabled) {
       XMLNode xmlGradient = gradientConstructor.createGradient(gradient, isDisabled, getGrayScale());
@@ -207,10 +209,12 @@ public class SVGConverterDelegate extends ConverterDelegate {
          if (params.allowTransformForRoot) {
             conv.applyTransforms(xmlRoot);
          }
+         StyleResult styleResult = new StyleResult();
          XMLNode xmlNode = conv.convert(root.isDisabled());
          if (xmlNode != null) {
-            String clipID = applyClip(root);
-            conv.applyStyle(xmlNode, clipID);
+            applyClip(root);
+            String style = root.getStyle();
+            styleResult = conv.applyStyle(xmlNode, null, style);            
          }
          if (root instanceof Parent) {
             Parent parent = (Parent) root;
@@ -218,10 +222,10 @@ public class SVGConverterDelegate extends ConverterDelegate {
             while (it.hasNext()) {
                Node child = it.next();
                if (child.isVisible()) {
-                  xmlNode = convert(child, xmlRoot);
+                  xmlNode = convert(child, styleResult.properties, xmlRoot);
                   if (xmlNode != null) {
-                     String clipID = applyClip(child);
-                     conv.applyStyle(xmlNode, clipID);
+                     String style = child.getStyle();
+                     conv.applyStyle(xmlNode, styleResult.properties, style);
                   }
                }
             }
@@ -256,7 +260,7 @@ public class SVGConverterDelegate extends ConverterDelegate {
       return conv;
    }
 
-   private XMLNode convert(Node node, XMLNode xmlParent) {
+   private XMLNode convert(Node node, Map<String, String> parentProperties, XMLNode xmlParent) {
       AbstractSVGConverter conv = getConverter(node, xmlParent);
       if (conv != null) {
          boolean isVisible = node.isVisible();
@@ -270,18 +274,19 @@ public class SVGConverterDelegate extends ConverterDelegate {
          if (isVisible) {
             XMLNode xmlNode = conv.convert(node.isDisabled());
             conv.applyTransforms(xmlNode);
-            String clipID = applyClip(node);
-            conv.applyStyle(xmlNode, clipID);
+            applyClip(node);
+            String style = node.getStyle();
+            StyleResult styleResult = conv.applyStyle(xmlNode, parentProperties, style);
             Node additionalNode = conv.getAdditionalNode();
             if (additionalNode != null && additionalNode.isVisible()) {
-               convert(additionalNode, xmlParent);
+               convert(additionalNode, parentProperties, xmlParent);
             }
             Parent parent = conv.getParent();
             if (parent != null) {
                Iterator<Node> it = parent.getChildrenUnmodifiable().iterator();
                while (it.hasNext()) {
                   Node child = it.next();
-                  convert(child, xmlNode);
+                  convert(child, styleResult.properties, xmlNode);
                }
             }
             return xmlNode;
