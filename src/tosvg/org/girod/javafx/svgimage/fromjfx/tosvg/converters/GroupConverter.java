@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2022, Hervé Girod
+Copyright (c) 2022, 2026 Hervé Girod
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -32,14 +32,17 @@ the project website at the project page on https://github.com/hervegirod/fxsvgim
  */
 package org.girod.javafx.svgimage.fromjfx.tosvg.converters;
 
+import java.util.Map;
 import javafx.scene.Group;
 import javafx.scene.Parent;
+import org.girod.javafx.svgimage.fromjfx.css.StyleConverter;
+import org.girod.javafx.svgimage.fromjfx.css.StyleResult;
 import org.girod.javafx.svgimage.fromjfx.tosvg.xml.XMLNode;
 
 /**
  * A converter which convert Groups.
  *
- * @since 1.0
+ * @version 1.9.2s
  */
 public class GroupConverter extends AbstractSVGConverter {
    private Group group = null;
@@ -67,14 +70,17 @@ public class GroupConverter extends AbstractSVGConverter {
    }
 
    @Override
-   public void applyStyle(XMLNode node, String clipID) {
-      if (clipID != null) {
-         StringBuilder buf = new StringBuilder();
-         String style = buf.toString();
+   public StyleResult applyStyle(XMLNode node, Map<String, String> parentProperties, String style) {
+      if (style != null) {
          if (!style.isEmpty()) {
-            node.addAttribute("style", style);
+            StyleResult styleResult = StyleConverter.convertStyle(group, parentProperties, style);
+            if (styleResult != null) {
+               node.addAttribute("style", styleResult.style);
+               return styleResult;
+            }
          }
       }
+      return new StyleResult();
    }
 
    /**

@@ -35,6 +35,7 @@ package org.girod.javafx.svgimage.fromjfx.tosvg.converters;
 import java.net.URL;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import javafx.geometry.Bounds;
 import javafx.scene.Parent;
 import javafx.scene.image.Image;
@@ -45,6 +46,8 @@ import javafx.scene.paint.ImagePattern;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.SVGPath;
 import javafx.scene.transform.Scale;
+import org.girod.javafx.svgimage.fromjfx.css.StyleConverter;
+import org.girod.javafx.svgimage.fromjfx.css.StyleResult;
 import org.girod.javafx.svgimage.fromjfx.utils.Utilities;
 import org.girod.javafx.svgimage.fromjfx.tosvg.wrappers.BackgroundWrapper;
 import org.girod.javafx.svgimage.fromjfx.tosvg.wrappers.BorderWrapper;
@@ -53,7 +56,7 @@ import org.girod.javafx.svgimage.fromjfx.tosvg.xml.XMLNode;
 /**
  * A converter which converts Regions.
  *
- * @version 1.8
+ * @version 1.9.2
  */
 public class RegionConverter extends AbstractSVGConverter {
    /**
@@ -84,14 +87,17 @@ public class RegionConverter extends AbstractSVGConverter {
    }
 
    @Override
-   public void applyStyle(XMLNode node, String clipID) {
-      if (clipID != null) {
-         StringBuilder buf = new StringBuilder();
-         String style = buf.toString();
+   public StyleResult applyStyle(XMLNode node, Map<String, String> parentProperties, String style) {
+      if (style != null) {
          if (!style.isEmpty()) {
-            node.addAttribute("style", style);
+            StyleResult styleResult = StyleConverter.convertStyle(region, parentProperties, style);
+            if (styleResult != null) {
+               node.addAttribute("style", styleResult.style);
+               return styleResult;
+            }
          }
       }
+      return new StyleResult();
    }
 
    /**
@@ -181,7 +187,7 @@ public class RegionConverter extends AbstractSVGConverter {
          return null;
       }
    }
-   
+
    /**
     * Convert the Region.
     *
@@ -189,13 +195,13 @@ public class RegionConverter extends AbstractSVGConverter {
     * @return the xml node
     */
    @Override
-   public XMLNode convert(boolean isDisabled) {   
+   public XMLNode convert(boolean isDisabled) {
       SVGPath path = getSVGPath();
       boolean isScaled = isScaleShape();
       XMLNode node = new XMLNode("g");
       if (isDisabled && delegate.hasGrayScale()) {
          int grayScale = delegate.getGrayScale();
-         String opacityS = String.format(java.util.Locale.US,"%.2f", (float)grayScale / 100f);
+         String opacityS = String.format(java.util.Locale.US, "%.2f", (float) grayScale / 100f);
          node.addAttribute("opacity", opacityS);
       }
       convertBackground(node, path, isDisabled, isScaled);
@@ -352,6 +358,7 @@ public class RegionConverter extends AbstractSVGConverter {
       StringBuilder buf = new StringBuilder();
       Paint paint = wrapper.getPaint();
       addStroke(paint, buf);
+      buf.append("fill:none;");
       setStrokeOpacity(paint, node);
       String style = buf.toString();
       if (!style.isEmpty()) {

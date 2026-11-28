@@ -33,6 +33,7 @@ the project website at the project page on https://github.com/hervegirod/fxsvgim
 package org.girod.javafx.svgimage.fromjfx.tosvg.converters;
 
 import java.util.Iterator;
+import java.util.Map;
 import javafx.collections.ObservableList;
 import javafx.geometry.Bounds;
 import javafx.scene.paint.Color;
@@ -65,13 +66,15 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontPosture;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
+import org.girod.javafx.svgimage.fromjfx.css.StyleConverter;
+import org.girod.javafx.svgimage.fromjfx.css.StyleResult;
 import org.girod.javafx.svgimage.fromjfx.utils.Utilities;
 import org.girod.javafx.svgimage.fromjfx.tosvg.xml.XMLNode;
 
 /**
  * A converter which convert Shapes.
  *
- * @version 1.7.3
+ * @version 1.9.2
  */
 public class ShapeConverter extends AbstractSVGConverter implements DefaultStrokeValues {
    private Shape shape = null;
@@ -248,81 +251,87 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
       }
    }
 
+   private void setStroke(Paint paint, XMLNode node) {
+      if (paint instanceof Color) {
+         String colS = Utilities.convertColor((Color) paint);
+         node.addAttribute("stroke", colS);
+      }
+   }
+
    @Override
-   public void applyStyle(XMLNode node, String clipID) {
+   public StyleResult applyStyle(XMLNode node, Map<String, String> parentProperties, String style) {
+      StyleResult styleResult = new StyleResult();
+      if (style != null) {
+         styleResult = StyleConverter.convertStyle(shape, parentProperties, style);
+      }
       StringBuilder buf = new StringBuilder();
+      if (style != null && !style.isEmpty()) {
+         buf.append(style);
+      }
       if (shape instanceof Line) {
          Paint paint = getStrokePaint();
-         setClip(buf, clipID);
-         addStroke(paint, buf);
+         if (paint instanceof Color) {
+            String colS = Utilities.convertColor((Color) paint);
+            node.addAttribute("stroke", colS);
+         }
          addFilter(node, shape);
          setLineStroke(shape, buf);
          setOpacity(paint, node);
-         String style = buf.toString();
-         if (!style.isEmpty()) {
-            node.addAttribute("style", style);
-         }
       } else if (shape instanceof Rectangle) {
          Rectangle rect = (Rectangle) shape;
          Paint paint = getStrokePaint();
-         setClip(buf, clipID);
-         addStroke(paint, buf);
+         if (paint instanceof Color) {
+            String colS = Utilities.convertColor((Color) paint);
+            node.addAttribute("stroke", colS);
+         }
          addFilter(node, shape);
          setLineStroke(shape, buf);
          setStrokeOpacity(paint, node);
          paint = getFillPaint();
          addFill(node, rect.getWidth(), rect.getHeight(), paint, buf);
          setFillOpacity(paint, node);
-         String style = buf.toString();
-         if (!style.isEmpty()) {
-            node.addAttribute("style", style);
-         }
       } else if (shape instanceof Circle) {
          Circle circle = (Circle) shape;
          Paint paint = getStrokePaint();
-         setClip(buf, clipID);
-         addStroke(paint, buf);
+         if (paint instanceof Color) {
+            String colS = Utilities.convertColor((Color) paint);
+            node.addAttribute("stroke", colS);
+         }
          addFilter(node, shape);
          setLineStroke(shape, buf);
          setStrokeOpacity(paint, node);
          paint = getFillPaint();
          addFill(node, circle.getRadius() * 2, circle.getRadius() * 2, paint, buf);
          setFillOpacity(paint, node);
-         String style = buf.toString();
-         if (!style.isEmpty()) {
-            node.addAttribute("style", style);
-         }
       } else if (shape instanceof Ellipse) {
          Ellipse ellipse = (Ellipse) shape;
          Paint paint = getStrokePaint();
-         setClip(buf, clipID);
-         addStroke(paint, buf);
+         if (paint instanceof Color) {
+            String colS = Utilities.convertColor((Color) paint);
+            node.addAttribute("stroke", colS);
+         }
          addFilter(node, shape);
          setLineStroke(shape, buf);
          setStrokeOpacity(paint, node);
          paint = getFillPaint();
          addFill(node, ellipse.getRadiusX() * 2, ellipse.getRadiusY() * 2, paint, buf);
          setFillOpacity(paint, node);
-         String style = buf.toString();
-         if (!style.isEmpty()) {
-            node.addAttribute("style", style);
-         }
       } else if (shape instanceof Polyline) {
          Paint paint = getStrokePaint();
-         setClip(buf, clipID);
-         addStroke(paint, buf);
+         if (paint instanceof Color) {
+            String colS = Utilities.convertColor((Color) paint);
+            node.addAttribute("stroke", colS);
+         }
          addFilter(node, shape);
          node.addAttribute("fill", "none");
          setLineStroke(shape, buf);
          setOpacity(paint, node);
-         String style = buf.toString();
-         if (!style.isEmpty()) {
-            node.addAttribute("style", style);
-         }
       } else if (shape instanceof Polygon) {
          Paint paint = getStrokePaint();
-         setClip(buf, clipID);
-         addStroke(paint, buf);
+         if (paint instanceof Color) {
+            String colS = Utilities.convertColor((Color) paint);
+            node.addAttribute("stroke", colS);
+         }
          addFilter(node, shape);
          setLineStroke(shape, buf);
          setStrokeOpacity(paint, node);
@@ -330,14 +339,12 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
          Bounds bounds = shape.getBoundsInLocal();
          addFill(node, bounds.getWidth(), bounds.getHeight(), paint, buf);
          setFillOpacity(paint, node);
-         String style = buf.toString();
-         if (!style.isEmpty()) {
-            node.addAttribute("style", style);
-         }
       } else if (shape instanceof SVGPath) {
          Paint paint = getStrokePaint();
-         setClip(buf, clipID);
-         addStroke(paint, buf);
+         if (paint instanceof Color) {
+            String colS = Utilities.convertColor((Color) paint);
+            node.addAttribute("stroke", colS);
+         }
          addFilter(node, shape);
          setLineStroke(shape, buf);
          setStrokeOpacity(paint, node);
@@ -345,14 +352,12 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
          Bounds bounds = shape.getBoundsInLocal();
          addFill(node, bounds.getWidth(), bounds.getHeight(), paint, buf);
          setFillOpacity(paint, node);
-         String style = buf.toString();
-         if (!style.isEmpty()) {
-            node.addAttribute("style", style);
-         }
       } else if (shape instanceof Path) {
          Paint paint = getStrokePaint();
-         setClip(buf, clipID);
-         addStroke(paint, buf);
+         if (paint instanceof Color) {
+            String colS = Utilities.convertColor((Color) paint);
+            node.addAttribute("stroke", colS);
+         }
          addFilter(node, shape);
          setLineStroke(shape, buf);
          setStrokeOpacity(paint, node);
@@ -360,14 +365,12 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
          Bounds bounds = shape.getBoundsInLocal();
          addFill(node, bounds.getWidth(), bounds.getHeight(), paint, buf);
          setFillOpacity(paint, node);
-         String style = buf.toString();
-         if (!style.isEmpty()) {
-            node.addAttribute("style", style);
-         }
       } else if (shape instanceof Arc) {
          Paint paint = getStrokePaint();
-         setClip(buf, clipID);
-         addStroke(paint, buf);
+         if (paint instanceof Color) {
+            String colS = Utilities.convertColor((Color) paint);
+            node.addAttribute("stroke", colS);
+         }
          addFilter(node, shape);
          setLineStroke(shape, buf);
          setStrokeOpacity(paint, node);
@@ -375,24 +378,20 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
          Bounds bounds = shape.getBoundsInLocal();
          addFill(node, bounds.getWidth(), bounds.getHeight(), paint, buf);
          setFillOpacity(paint, node);
-         String style = buf.toString();
-         if (!style.isEmpty()) {
-            node.addAttribute("style", style);
-         }
       } else if (shape instanceof Text) {
          Paint paint = getFillPaint();
-         setClip(buf, clipID);
          Bounds bounds = shape.getBoundsInLocal();
          addFill(node, bounds.getWidth(), bounds.getHeight(), paint, buf);
          addFilter(node, shape);
          setOpacity(paint, node);
          Text text = (Text) shape;
          addFontStyle(text, buf);
-         String style = buf.toString();
-         if (!style.isEmpty()) {
-            node.addAttribute("style", style);
-         }
       }
+      style = buf.toString();
+      if (!style.isEmpty()) {
+         node.addAttribute("style", style);
+      }
+      return styleResult;
    }
 
    private void addFontStyle(Text text, StringBuilder buf) {
@@ -462,22 +461,38 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
    private void setLineStroke(Shape shape, StringBuilder buf) {
       StrokeLineJoin lineJoin = shape.getStrokeLineJoin();
       if (lineJoin != DEFAULT_STROKE_LINE_JOIN) {
-         if (lineJoin == StrokeLineJoin.BEVEL) {
-            buf.append("stroke-linejoin: bevel;");
-         } else if (lineJoin == StrokeLineJoin.MITER) {
-            buf.append("stroke-linejoin: miter;");
-         } else if (lineJoin == StrokeLineJoin.ROUND) {
-            buf.append("stroke-linejoin: round;");
+         if (null != lineJoin) {
+            switch (lineJoin) {
+               case BEVEL:
+                  buf.append("stroke-linejoin: bevel;");
+                  break;
+               case MITER:
+                  buf.append("stroke-linejoin: miter;");
+                  break;
+               case ROUND:
+                  buf.append("stroke-linejoin: round;");
+                  break;
+               default:
+                  break;
+            }
          }
       }
       StrokeLineCap lineCap = shape.getStrokeLineCap();
       if (lineCap != DEFAULT_STROKE_LINE_CAP) {
-         if (lineCap == StrokeLineCap.BUTT) {
-            buf.append("stroke-linecap: butt;");
-         } else if (lineCap == StrokeLineCap.ROUND) {
-            buf.append("stroke-linecap: round;");
-         } else if (lineCap == StrokeLineCap.SQUARE) {
-            buf.append("stroke-linecap: square;");
+         if (null != lineCap) {
+            switch (lineCap) {
+               case BUTT:
+                  buf.append("stroke-linecap: butt;");
+                  break;
+               case ROUND:
+                  buf.append("stroke-linecap: round;");
+                  break;
+               case SQUARE:
+                  buf.append("stroke-linecap: square;");
+                  break;
+               default:
+                  break;
+            }
          }
       }
       double miterLimit = shape.getStrokeMiterLimit();
@@ -493,7 +508,7 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
          buf.append("stroke-width:").append(width).append(";");
       }
       ObservableList<Double> array = shape.getStrokeDashArray();
-      if (array.size() > 0) {
+      if (!array.isEmpty()) {
          buf.append("stroke-dasharray:");
          Iterator<Double> it = array.iterator();
          while (it.hasNext()) {

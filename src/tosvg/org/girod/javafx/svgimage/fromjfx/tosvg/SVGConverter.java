@@ -49,7 +49,7 @@ import org.girod.javafx.svgimage.fromjfx.tosvg.xml.XMLRoot;
 /**
  * The JavaFX to SVG converter.
  *
- * @version 1.8
+ * @version 1.9.2
  */
 public class SVGConverter extends AbstractJFXConverter<SVGConverterDelegate> {
    private File file = null;
@@ -123,6 +123,9 @@ public class SVGConverter extends AbstractJFXConverter<SVGConverterDelegate> {
       } else {
          bounds = root.getBoundsInLocal();
          width = bounds.getMaxX();
+         if (params.minWidth > 0 && width < params.minWidth) {
+            width = params.minWidth;
+         }
          if (params.insets > 0) {
             width += params.insets * 2;
          }
@@ -136,6 +139,9 @@ public class SVGConverter extends AbstractJFXConverter<SVGConverterDelegate> {
             bounds = root.getBoundsInLocal();
          }
          height = bounds.getMaxY();
+         if (params.minHeight > 0 && height < params.minHeight) {
+            height = params.minHeight;
+         }         
          if (params.insets > 0) {
             height += params.insets * 2;
          }

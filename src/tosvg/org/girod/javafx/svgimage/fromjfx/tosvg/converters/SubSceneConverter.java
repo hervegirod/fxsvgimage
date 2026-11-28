@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2022, Hervé Girod
+Copyright (c) 2022, 2026 Hervé Girod
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -32,14 +32,16 @@ the project website at the project page on https://github.com/hervegirod/fxsvgim
  */
 package org.girod.javafx.svgimage.fromjfx.tosvg.converters;
 
+import java.util.Map;
 import javafx.scene.Parent;
 import javafx.scene.SubScene;
+import org.girod.javafx.svgimage.fromjfx.css.StyleResult;
 import org.girod.javafx.svgimage.fromjfx.tosvg.xml.XMLNode;
 
 /**
  * A converter which convert a subScene.
  *
- * @version 1.8
+ * @version 1.9.2
  */
 public class SubSceneConverter extends AbstractSVGConverter {
    private SubScene subScene = null;
@@ -76,14 +78,13 @@ public class SubSceneConverter extends AbstractSVGConverter {
    }
 
    @Override
-   public void applyStyle(XMLNode node, String clipID) {
-      if (clipID != null) {
-         StringBuilder buf = new StringBuilder();
-         String style = buf.toString();
+   public StyleResult applyStyle(XMLNode node, Map<String, String> parentProperties, String style) {
+      if (style != null) {
          if (!style.isEmpty()) {
             node.addAttribute("style", style);
          }
-      }      
+      }
+      return new StyleResult();
    }
 
    /**

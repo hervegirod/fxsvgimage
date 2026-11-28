@@ -36,6 +36,9 @@ import java.io.File;
 import java.net.URL;
 import javafx.scene.Node;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.LinearGradient;
+import javafx.scene.paint.Stop;
 import javafx.scene.shape.Rectangle;
 import org.junit.After;
 import org.junit.AfterClass;
@@ -79,7 +82,7 @@ public class SVGConverterRectangleLinearGradientTest {
       RectangleConverterUtils utils = new RectangleConverterUtils();
       File file = File.createTempFile("tosvg", ".svg");
       utils.convert(file);
-      URL url = SVGConverterRectangleLinearGradientTest.class.getResource("rectangle.svg");
+      URL url = SVGConverterRectangleLinearGradientTest.class.getResource("rectangleLinearGradient.svg");
 
       XMLComparator comp = new XMLComparator(url, file);
       assertTrue("Converted polyline svg must be equal", comp.compare());
@@ -91,7 +94,10 @@ public class SVGConverterRectangleLinearGradientTest {
       protected Node getContent() {
          Rectangle rect = new Rectangle(50, 50, 200, 100);
          rect.setStroke(Color.RED);
-         rect.setFill(Color.GREEN);
+         Stop stop1 = new Stop(0, Color.GREEN);
+         Stop stop2 = new Stop(1, Color.BLUE);   
+         LinearGradient lg = new LinearGradient(125, 0, 225, 0, false, CycleMethod.NO_CYCLE, stop1, stop2); 
+         rect.setFill(lg);
          return rect;
       }
 

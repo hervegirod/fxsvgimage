@@ -32,20 +32,24 @@ the project website at the project page on https://github.com/hervegirod/fxsvgim
  */
 package org.girod.javafx.svgimage.fromjfx.tosvg.converters;
 
+import java.util.Map;
 import org.girod.javafx.svgimage.fromjfx.NodeConverter;
+import org.girod.javafx.svgimage.fromjfx.css.StyleResult;
 import org.girod.javafx.svgimage.fromjfx.tosvg.xml.XMLNode;
 
 /**
  * The SVG Node converter interface.
  *
- * @since 1.8
+ * @version 1.9.2
  */
 public interface NodeSVGConverter extends NodeConverter<XMLNode> {
    /**
     * Apply the node style.
     *
     * @param node the node
-    * @param clipID the clip ID (may be null)
+    * @param parentProperties the parent properties (may be null)
+    * @param style thestyle (may be null)
+    * @return the style result
     */
-   public void applyStyle(XMLNode node, String clipID);
+   public StyleResult applyStyle(XMLNode node, Map<String, String> parentProperties, String style);
 }

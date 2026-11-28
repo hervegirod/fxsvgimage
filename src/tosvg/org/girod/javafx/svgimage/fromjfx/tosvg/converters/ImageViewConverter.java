@@ -34,15 +34,18 @@ package org.girod.javafx.svgimage.fromjfx.tosvg.converters;
 
 import java.io.File;
 import java.net.URL;
+import java.util.Map;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import org.girod.javafx.svgimage.fromjfx.css.StyleConverter;
+import org.girod.javafx.svgimage.fromjfx.css.StyleResult;
 import org.girod.javafx.svgimage.fromjfx.utils.Utilities;
 import org.girod.javafx.svgimage.fromjfx.tosvg.xml.XMLNode;
 
 /**
  * A converter which convert ImageViews.
  *
- * @version 1.8
+ * @version 1.9.2
  */
 public class ImageViewConverter extends AbstractImageConverter {
    private ImageView view = null;
@@ -60,12 +63,17 @@ public class ImageViewConverter extends AbstractImageConverter {
    }
 
    @Override
-   public void applyStyle(XMLNode node, String clipID) {
-      if (clipID != null) {
-         StringBuilder buf = new StringBuilder();
-         String style = buf.toString();
-         node.addAttribute("style", style);
-      }      
+   public StyleResult applyStyle(XMLNode node, Map<String, String> parentProperties, String style) {
+      if (style != null) {
+         if (!style.isEmpty()) {
+            StyleResult styleResult = StyleConverter.convertStyle(view, parentProperties, style);
+            if (styleResult != null) {
+               node.addAttribute("style", styleResult.style);
+               return styleResult;
+            }
+         }
+      }
+      return new StyleResult();
    }
    
    private double getImageWidth() {

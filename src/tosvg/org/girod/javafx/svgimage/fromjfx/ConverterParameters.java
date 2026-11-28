@@ -37,13 +37,17 @@ import javafx.scene.paint.Color;
 /**
  * The parameters used for saving a node hierarchy.
  *
- * @version 1.8
+ * @version 1.9.2
  */
 public class ConverterParameters {
    /**
     * The forced width of the svg output. It is -1 by default (width is not forced).
     */
    public double width = -1;
+   /**
+    * The minimum width of the svg output. It is -1 by default (no minimum width).
+    */
+   public double minWidth = -1;      
    /**
     * The title. <code>null</code> by default (no title).
     */
@@ -52,6 +56,10 @@ public class ConverterParameters {
     * The forced height of the svg output. It is -1 by default (height is not forced).
     */
    public double height = -1; 
+   /**
+    * The minimum height of the svg output. It is -1 by default (no minimum height).
+    */
+   public double minHeight = -1;    
    /**
     * The insets of the svg content. It will be used to increase the width and height of the resulting svg. By default it is -1 which means that the
     * width and height of the resulting svg will be the width and height of the content. -1 by default (no insets).
