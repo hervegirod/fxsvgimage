@@ -1,5 +1,12 @@
 # History
 
+# 1.9.2
+- Fix #126: Add a Main class to allow to print the version of the library on the console for the fxsvgConverter library
+- Fix #127: Region nodes converted from JavaFX to svg have a black fill
+- Fix #128: Add a minWidth and minHeight parameters in the JavaFX to SVG converter
+- Fix #129: Fix Shapes not having a Stroke in the JavaFX to SVG converter if the Stroke is not specified through a style
+- Fix #130: Handle JavaFX CSS styles in the JavaFX to SVG converter
+
 # 1.9.1
 - Fix #125: The Maven build does not work anymore with 1.9 version on jitpack
 
