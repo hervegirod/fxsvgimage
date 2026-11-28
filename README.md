@@ -24,7 +24,7 @@ For maven do the following:
     <dependency>
       <groupId>com.github.hervegirod</groupId>
       <artifactId>fxsvgimage</artifactId>
-      <version>1.9.1</version>
+      <version>1.9.2</version>
     </dependency>
 ```
 
@@ -33,12 +33,12 @@ For maven do the following:
     <dependency>
       <groupId>com.github.hervegirod</groupId>
       <artifactId>fxsvgimage</artifactId>
-      <version>1.9.1</version>
+      <version>1.9.2</version>
     </dependency>
     <dependency>
       <groupId>com.github.hervegirod</groupId>
       <artifactId>fxsvgimage</artifactId>
-      <version>1.9.1</version>
+      <version>1.9.2</version>
       <classifier>cssparser</classifier>
     </dependency>
 ```
