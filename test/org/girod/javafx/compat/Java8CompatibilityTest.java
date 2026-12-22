@@ -2,6 +2,7 @@ package org.girod.javafx.compat;
 
 import java.io.File;
 import javafx.scene.Group;
+import javafx.scene.image.WritableImage;
 import javafx.geometry.Insets;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.Background;
@@ -13,9 +14,13 @@ import javafx.scene.layout.BorderStrokeStyle;
 import javafx.scene.layout.BorderWidths;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.StrokeType;
+import javafx.scene.shape.StrokeLineCap;
+import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.text.Text;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.girod.javafx.svgimage.SVGLoader;
+import org.girod.javafx.svgimage.SVGImage;
 import org.girod.javafx.svgimage.fromjfx.ConverterParameters;
 import org.girod.javafx.svgimage.fromjfx.tosvg.SVGConverter;
 import org.girod.javafx.tosvg.JFXInvoker;
@@ -49,15 +54,117 @@ public class Java8CompatibilityTest {
          });
          Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file);
          assertEquals("Both background and border must be exported", 2, document.getElementsByTagName("rect").getLength());
-         for (int i = 0; i < 2; i++) {
-            Element rectangle = (Element) document.getElementsByTagName("rect").item(i);
-            assertEquals("100.0", rectangle.getAttribute("width"));
-            assertEquals("60.0", rectangle.getAttribute("height"));
-            assertEquals("8.0", rectangle.getAttribute("rx"));
-            assertEquals("8.0", rectangle.getAttribute("ry"));
-         }
+         Element background = (Element) document.getElementsByTagName("rect").item(0);
+         assertEquals("100.0", background.getAttribute("width"));
+         assertEquals("60.0", background.getAttribute("height"));
+         assertEquals("8.0", background.getAttribute("rx"));
+         assertEquals("8.0", background.getAttribute("ry"));
          Element border = (Element) document.getElementsByTagName("rect").item(1);
+         assertEquals("1.0", border.getAttribute("x"));
+         assertEquals("1.0", border.getAttribute("y"));
+         assertEquals("98.0", border.getAttribute("width"));
+         assertEquals("58.0", border.getAttribute("height"));
+         assertEquals("7.0", border.getAttribute("rx"));
+         assertEquals("7.0", border.getAttribute("ry"));
          assertEquals("stroke:rgb(0,0,0);stroke-width:2.0;fill:none;", border.getAttribute("style"));
+      } finally {
+         file.delete();
+      }
+   }
+
+   @Test
+   public void exportsBorderStrokeAlignments() throws Exception {
+      StrokeType[] types = {StrokeType.INSIDE, StrokeType.CENTERED, StrokeType.OUTSIDE};
+      String[][] expected = {{"2.0", "2.0", "96.0", "56.0", "6.0"},
+         {"0.0", "0.0", "100.0", "60.0", "8.0"},
+         {"-2.0", "-2.0", "104.0", "64.0", "10.0"}};
+      for (int i = 0; i < types.length; i++) {
+         BorderStrokeStyle style = new BorderStrokeStyle(types[i], StrokeLineJoin.MITER,
+            StrokeLineCap.BUTT, 10, 0, java.util.Collections.emptyList());
+         Element border = exportBorder(100, 60, style, 8, Insets.EMPTY);
+         assertBorderGeometry(border, expected[i]);
+      }
+   }
+
+   @Test
+   public void exportsFractionalBorderSizesAndInsets() throws Exception {
+      Element positive = exportBorder(100.5, 60.5, BorderStrokeStyle.SOLID, 8,
+         new Insets(2.5, 5, 11, 7.5));
+      assertBorderGeometry(positive, new String[]{"9.5", "4.5", "84.0", "43.0", "6.0"});
+      Element negative = exportBorder(100.5, 60.5, BorderStrokeStyle.SOLID, 1,
+         new Insets(-2, -5, -4, -3));
+      assertBorderGeometry(negative, new String[]{"-1.0", "0.0", "104.5", "62.5", "0.0"});
+   }
+
+   @Test
+   public void insideBorderRoundTripKeepsBoundsAndVisibleWidth() throws Exception {
+      File file = File.createTempFile("inside-border-round-trip", ".svg");
+      try {
+         JFXInvoker.getInstance().invokeBlocking(() -> {
+            Region region = new Region();
+            region.resize(100, 60);
+            region.setBackground(new Background(new BackgroundFill(Color.GREEN, CornerRadii.EMPTY, Insets.EMPTY)));
+            region.setBorder(new Border(new BorderStroke(Color.BLACK, BorderStrokeStyle.SOLID,
+               CornerRadii.EMPTY, new BorderWidths(4))));
+            ConverterParameters parameters = new ConverterParameters();
+            parameters.width = 100;
+            parameters.height = 60;
+            parameters.allowTransformForRoot = false;
+            try {
+               new SVGConverter(parameters).convert(region, file);
+               SVGImage loaded = SVGLoader.load(file);
+               assertEquals(100d, loaded.getLayoutBounds().getWidth(), 0.001d);
+               assertEquals(60d, loaded.getLayoutBounds().getHeight(), 0.001d);
+               WritableImage original = region.snapshot(null, null);
+               WritableImage exported = loaded.snapshot(new javafx.scene.SnapshotParameters(), null);
+               assertEquals(100d, exported.getWidth(), 0d);
+               assertEquals(60d, exported.getHeight(), 0d);
+               int[] columns = {0, 1, 2, 3, 4, 95, 96, 97, 98, 99};
+               for (int x : columns) {
+                  Color expected = x < 4 || x >= 96 ? Color.BLACK : Color.GREEN;
+                  assertEquals("JavaFX column " + x, expected, original.getPixelReader().getColor(x, 30));
+                  assertEquals("SVG column " + x, expected, exported.getPixelReader().getColor(x, 30));
+               }
+            } catch (Exception ex) {
+               throw new RuntimeException(ex);
+            }
+         });
+      } finally {
+         file.delete();
+      }
+   }
+
+   private static void assertBorderGeometry(Element border, String[] expected) {
+      String[] attributes = {"x", "y", "width", "height", "rx"};
+      for (int i = 0; i < attributes.length; i++) {
+         assertEquals(attributes[i], expected[i], border.getAttribute(attributes[i]));
+      }
+      assertEquals("ry", expected[4], border.getAttribute("ry"));
+      assertEquals("stroke:rgb(0,0,0);stroke-width:4.0;fill:none;", border.getAttribute("style"));
+   }
+
+   private static Element exportBorder(double width, double height, BorderStrokeStyle style,
+      double radius, Insets insets) throws Exception {
+      File file = File.createTempFile("border-geometry", ".svg");
+      try {
+         JFXInvoker.getInstance().invokeBlocking(() -> {
+            Region region = new Region();
+            region.resize(width, height);
+            region.setBorder(new Border(new BorderStroke(Color.BLACK, style,
+               new CornerRadii(radius), new BorderWidths(4), insets)));
+            ConverterParameters parameters = new ConverterParameters();
+            parameters.width = 120;
+            parameters.height = 80;
+            parameters.allowTransformForRoot = false;
+            try {
+               new SVGConverter(parameters).convert(region, file);
+            } catch (Exception ex) {
+               throw new RuntimeException(ex);
+            }
+         });
+         Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file);
+         assertEquals(1, document.getElementsByTagName("rect").getLength());
+         return (Element) document.getElementsByTagName("rect").item(0);
       } finally {
          file.delete();
       }

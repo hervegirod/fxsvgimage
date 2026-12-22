@@ -32,6 +32,7 @@ the project website at the project page on https://github.com/hervegirod/fxsvgim
  */
 package org.girod.javafx.svgimage.fromjfx.tosvg.wrappers;
 
+import javafx.geometry.Insets;
 import javafx.scene.layout.BorderStrokeStyle;
 import javafx.scene.layout.CornerRadii;
 import javafx.scene.paint.Paint;
@@ -51,6 +52,17 @@ public class BorderWrapper {
    private BorderStrokeStyle strokeStyle = null;
    private double x = 0;
    private double y = 0;
+   private Insets insets = Insets.EMPTY;
+
+   /** @return the border stroke insets */
+   public Insets getInsets() {
+      return insets;
+   }
+
+   /** @param insets the border stroke insets */
+   public void setInsets(Insets insets) {
+      this.insets = insets;
+   }
 
    /**
     * Constructor.

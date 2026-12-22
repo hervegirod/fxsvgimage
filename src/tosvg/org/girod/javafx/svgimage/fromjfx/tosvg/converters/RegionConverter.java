@@ -37,6 +37,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.scene.Parent;
 import javafx.scene.image.Image;
 import javafx.scene.layout.Background;
@@ -45,6 +46,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.paint.ImagePattern;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.SVGPath;
+import javafx.scene.shape.StrokeType;
 import javafx.scene.transform.Scale;
 import org.girod.javafx.svgimage.fromjfx.css.StyleConverter;
 import org.girod.javafx.svgimage.fromjfx.css.StyleResult;
@@ -319,13 +321,16 @@ public class RegionConverter extends AbstractSVGConverter {
             if (wrapper.getPaint() == null) {
                continue;
             }
-            int width = (int) region.getWidth();
-            int height = (int) region.getHeight();
+            double width = region.getWidth();
+            double height = region.getHeight();
             if (width > 0 && height > 0) {
                if (path == null) {
-                  double x = 0;
-                  double y = 0;
-                  strokeRect(node, wrapper, x, y, width, height);
+                  Insets insets = wrapper.getInsets();
+                  width -= insets.getLeft() + insets.getRight();
+                  height -= insets.getTop() + insets.getBottom();
+                  if (width > 0 && height > 0) {
+                     strokeRect(node, wrapper, insets.getLeft(), insets.getTop(), width, height);
+                  }
                } else if (isScaled) {
                   Scale scale = getScale(path, width, height);
                   strokePath(node, path, wrapper, scale);
@@ -338,18 +343,26 @@ public class RegionConverter extends AbstractSVGConverter {
    }
 
    private void strokeRect(XMLNode gNode, BorderWrapper wrapper, double x, double y, double width, double height) {
-      double arcWidth = wrapper.getMeanRadiiWidth();
-      double arcHeight = wrapper.getMeanRadiiHeight();
+      StrokeType type = wrapper.getStrokeStyle() == null ? StrokeType.INSIDE : wrapper.getStrokeStyle().getType();
+      double offset = type == StrokeType.INSIDE ? wrapper.getWidth() / 2
+         : type == StrokeType.OUTSIDE ? -wrapper.getWidth() / 2 : 0;
+      x += offset;
+      y += offset;
+      width -= 2 * offset;
+      height -= 2 * offset;
+      if (width <= 0 || height <= 0) {
+         return;
+      }
+      double radiusX = Math.max(0, wrapper.getMeanRadiiWidth() / 2d - offset);
+      double radiusY = Math.max(0, wrapper.getMeanRadiiHeight() / 2d - offset);
       XMLNode node = new XMLNode("rect");
       node.addAttribute("width", width);
       node.addAttribute("height", height);
       node.addAttribute("x", x);
       node.addAttribute("y", y);
-      if (arcWidth != 0) {
-         node.addAttribute("rx", arcWidth / 2);
-      }
-      if (arcHeight != 0) {
-         node.addAttribute("ry", arcHeight / 2);
+      if (wrapper.hasRadii()) {
+         node.addAttribute("rx", radiusX);
+         node.addAttribute("ry", radiusY);
       }
       StringBuilder buf = new StringBuilder();
       Paint paint = wrapper.getPaint();

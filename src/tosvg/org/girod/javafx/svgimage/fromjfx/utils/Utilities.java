@@ -386,10 +386,10 @@ public class Utilities implements CSSProperties {
                }
                if (paint != null) {
                   BorderWrapper wrapper = new BorderWrapper(paint, width);
+                  wrapper.setInsets(stroke.getInsets());
                   BorderStrokeStyle strokeStyle = mergeBorderStyles(stroke);
-                  if (strokeStyle != null) {
-                     wrapper.setStrokeStyle(strokeStyle);
-                  }
+                  // Solid strokes also carry alignment information.
+                  wrapper.setStrokeStyle(strokeStyle == null ? stroke.getTopStyle() : strokeStyle);
                   if (radii != null) {
                      wrapper.setRadii(radii);
                   }
