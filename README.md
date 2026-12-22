@@ -76,10 +76,13 @@ The build defaults to OpenJFX 17.0.21, which supports JDK 11+ and selects native
 both x86_64 and ARM64 on macOS and Linux. Use `-Djavafx.version=<version>` to select another
 version compatible with your build JDK and platform. If your JDK already supplies JavaFX,
 `-Dskip.openjfx` disables the profile. The default OpenJFX version does not support Windows ARM64.
+On Windows ARM64, add `-Djavafx.platform=win` to compile, for example
+`mvn install -DskipTests -Djavafx.platform=win`. This selects x64 JavaFX classes for compilation;
+the x64 native libraries cannot run JavaFX tests on a native ARM64 JDK.
 Tests that initialize JavaFX require a graphical environment.
 
-`mvn verify` checks compiled code against the Java 8 API using Animal Sniffer. JavaFX and the
-DOM CSS/stylesheet APIs are excluded from that signature check. CI also compiles with Java 8
+`mvn verify` checks compiled code against the Java 8 API using Animal Sniffer. Only JavaFX is
+excluded from that signature check. CI also compiles with Java 8
 and bundled JavaFX, and runs SVG loading and JavaFX-to-SVG converter tests on Java 8 against
 the classes compiled by newer JDKs, without recompiling them. These runtime tests cover
 representative paths rather than every converter operation.

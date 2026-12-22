@@ -17,6 +17,33 @@ import static org.junit.Assert.*;
 /** Exercises converter and loader linkage when newer-JDK jars run on Java 8. */
 public class Java8CompatibilityTest {
    @Test
+   public void preservesLinkageErrorsFromTheFxThread() throws Exception {
+      Error[] errors = {
+         new NoSuchMethodError("missing.method()"),
+         new NoClassDefFoundError("missing/Class")
+      };
+      for (Error error : errors) {
+         try {
+            JFXInvoker.getInstance().invokeBlocking(() -> { throw error; });
+            fail("Expected the original linkage error");
+         } catch (Error actual) {
+            assertSame("The error identifying the missing API must be preserved", error, actual);
+         }
+      }
+   }
+
+   @Test
+   public void preservesExceptionsFromTheFxThread() throws Exception {
+      RuntimeException exception = new IllegalStateException("converter failed");
+      try {
+         JFXInvoker.getInstance().invokeBlocking(() -> { throw exception; });
+         fail("Expected the original exception");
+      } catch (Exception actual) {
+         assertSame(exception, actual);
+      }
+   }
+
+   @Test
    public void convertsShapesAndTextAndLoadsTheResult() throws Exception {
       File file = File.createTempFile("java8-compatibility", ".svg");
       try {
@@ -39,6 +66,7 @@ public class Java8CompatibilityTest {
          Element rectangle = (Element) document.getElementsByTagName("rect").item(0);
          assertEquals(20d, Double.parseDouble(rectangle.getAttribute("width")), 0.001d);
          assertEquals(30d, Double.parseDouble(rectangle.getAttribute("height")), 0.001d);
+         assertEquals(1, document.getElementsByTagName("text").getLength());
          assertEquals("Java 8 compatibility", document.getElementsByTagName("text").item(0).getTextContent());
          assertNotNull("The exported SVG should load on the same runtime", SVGLoader.load(file));
       } finally {

@@ -108,8 +108,6 @@
                <ignores>
                   <!-- These APIs are checked by the Java 8 + JavaFX CI build. -->
                   <ignore>javafx.*</ignore>
-                  <ignore>org.w3c.dom.css.*</ignore>
-                  <ignore>org.w3c.dom.stylesheets.*</ignore>
                </ignores>
             </configuration>
             <executions>
@@ -238,7 +236,8 @@
          <activation>
             <jdk>[11,)</jdk>
             <property>
-               <name>!skip.openjfx</name>
+               <name>skip.openjfx</name>
+               <value>!true</value>
             </property>
          </activation>
          <properties>
