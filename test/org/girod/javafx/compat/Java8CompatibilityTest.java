@@ -48,7 +48,9 @@ public class Java8CompatibilityTest {
                parameters.allowTransformForRoot = false;
                try {
                   new SVGConverter(parameters).convert(region, file);
-                  assertRegionRoundTripPixels(region, file);
+                  // Software pipelines differ at 2–4 capsule-edge pixels (at most 39/255 per channel).
+                  assertRegionRoundTripPixels(region, file, 4, 40);
+                  assertRoundTripRejectsWrongBorderRadius(region, file);
                } catch (Exception ex) {
                   throw new RuntimeException(ex);
                }
@@ -143,6 +145,30 @@ public class Java8CompatibilityTest {
    }
 
    private static void assertRegionRoundTripPixels(Region region, File file) throws Exception {
+      assertRegionRoundTripPixels(region, file, 0, 0);
+   }
+
+   private static void assertRoundTripRejectsWrongBorderRadius(Region region, File file) throws Exception {
+      byte[] original = java.nio.file.Files.readAllBytes(file.toPath());
+      String xml = new String(original, java.nio.charset.StandardCharsets.UTF_8);
+      String wrong = xml.replace("rx=\"13.0\"", "rx=\"11.0\"").replace("ry=\"13.0\"", "ry=\"11.0\"");
+      assertNotEquals("The negative control must change the border radius", xml, wrong);
+      AssertionError failure = null;
+      try {
+         java.nio.file.Files.write(file.toPath(), wrong.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+         try {
+            assertRegionRoundTripPixels(region, file, 4, 40);
+         } catch (AssertionError expected) {
+            failure = expected;
+         }
+      } finally {
+         java.nio.file.Files.write(file.toPath(), original);
+      }
+      assertNotNull("The rendering check must reject an incorrect border radius", failure);
+   }
+
+   private static void assertRegionRoundTripPixels(Region region, File file, int maximumDifferentPixels,
+      int maximumChannelDifference) throws Exception {
       javafx.scene.SnapshotParameters snapshot = new javafx.scene.SnapshotParameters();
       // Include outside strokes and preserve the coordinates of inset fills.
       snapshot.setViewport(new javafx.geometry.Rectangle2D(-5, -5, 110, 70));
@@ -150,10 +176,20 @@ public class Java8CompatibilityTest {
       WritableImage exported = SVGLoader.load(file).snapshot(snapshot, null);
       assertEquals(original.getWidth(), exported.getWidth(), 0d);
       assertEquals(original.getHeight(), exported.getHeight(), 0d);
+      int differentPixels = 0;
       for (int y = 0; y < 70; y++) {
          for (int x = 0; x < 110; x++) {
-            assertEquals("Pixel " + x + "," + y, original.getPixelReader().getArgb(x, y),
-               exported.getPixelReader().getArgb(x, y));
+            int expected = original.getPixelReader().getArgb(x, y);
+            int actual = exported.getPixelReader().getArgb(x, y);
+            if (expected != actual) {
+               differentPixels++;
+               assertTrue("Too many differing pixels at " + x + "," + y, differentPixels <= maximumDifferentPixels);
+               for (int shift = 0; shift < 32; shift += 8) {
+                  int difference = Math.abs(((expected >>> shift) & 255) - ((actual >>> shift) & 255));
+                  assertTrue("Pixel " + x + "," + y + " channel difference " + difference,
+                     difference <= maximumChannelDifference);
+               }
+            }
          }
       }
    }
