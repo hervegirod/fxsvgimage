@@ -206,6 +206,31 @@
 
    <profiles>
       <profile>
+         <!-- JavaFX is no longer bundled with the JDK starting with Java 11. -->
+         <id>openjfx</id>
+         <activation>
+            <jdk>[11,)</jdk>
+         </activation>
+         <properties>
+            <javafx.version>11.0.2</javafx.version>
+         </properties>
+         <dependencies>
+            <!-- The application supplies JavaFX at runtime, including on Java 8. -->
+            <dependency>
+               <groupId>org.openjfx</groupId>
+               <artifactId>javafx-controls</artifactId>
+               <version>${javafx.version}</version>
+               <scope>provided</scope>
+            </dependency>
+            <dependency>
+               <groupId>org.openjfx</groupId>
+               <artifactId>javafx-swing</artifactId>
+               <version>${javafx.version}</version>
+               <scope>provided</scope>
+            </dependency>
+         </dependencies>
+      </profile>
+      <profile>
          <!--
          Note: To be able to sign and publish you need to add the below section to you ~/.m2/settings.xml
          Then you can simply publish to Sonatype by typing: mvn -Prelease clean deploy

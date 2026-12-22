@@ -62,6 +62,19 @@ See https://jitpack.io/ for info on the syntax for other build systems such as s
 # History
 See [HISTORY.md](HISTORY.md)
 
+# Building with Maven
+
+Run `mvn clean install -DskipTests` to build and install the library, including the CSS parser,
+sources and Javadoc jars. Use either a Java 8 JDK that includes JavaFX or JDK 11 or later.
+On JDK 11+, Maven automatically supplies OpenJFX for compilation and testing. This also allows
+JitPack to build with JDK 17. The Java 8 source and bytecode targets are unchanged.
+
+OpenJFX dependencies have `provided` scope: applications still supply their own JavaFX runtime,
+and JavaFX is neither bundled in the library jars nor added as a transitive runtime dependency.
+The build defaults to OpenJFX 11.0.2; use `-Djavafx.version=<version>` to select another version
+compatible with your build JDK and platform (macOS ARM64 requires OpenJFX 17 or later).
+Tests that initialize JavaFX require a graphical environment.
+
 # Usage
 This tools allows to allows to convert a SVG file to a JavaFX Node tree or an Image. Just calls one of the static `load` methods, for example:
 ~~~~
