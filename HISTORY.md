@@ -4,7 +4,8 @@
 - Fix #131: Restore JitPack builds on JDK 17 with provided OpenJFX dependencies and verify the full suite across Java versions and Linux ARM64
 - Fix #106: Honor SVGConverter constructor parameters for viewport size, root transforms and insets; preserve null parameters as defaults
 - Fix font-face CSS text updates to use a supporting parser without changing the configured global parser, including an unset default
-- Fix exported rectangular region backgrounds to honor all four insets, fractional dimensions and uniform corner radii
+- Fix SVG export of rectangular region backgrounds to honor all four insets, fractional dimensions and uniform corner radii; match border radii and preserve border stroke widths
+- The region inset and corner fixes above cover SVG export only; the AWT exporter retains its existing geometry behavior
 - Isolate parser configuration in tests, keep JavaFX alive between test windows, and use portable fixed converter fixtures and precise snapshot comparisons
 
 # 1.9.2

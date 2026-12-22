@@ -7,6 +7,10 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.CornerRadii;
+import javafx.scene.layout.Border;
+import javafx.scene.layout.BorderStroke;
+import javafx.scene.layout.BorderStrokeStyle;
+import javafx.scene.layout.BorderWidths;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Text;
@@ -22,6 +26,78 @@ import static org.junit.Assert.*;
 
 /** Exercises converter and loader linkage when newer-JDK jars run on Java 8. */
 public class Java8CompatibilityTest {
+   @Test
+   public void exportsMatchingBackgroundAndBorderRadii() throws Exception {
+      File file = File.createTempFile("rounded-region-border", ".svg");
+      try {
+         JFXInvoker.getInstance().invokeBlocking(() -> {
+            Region region = new Region();
+            region.resize(100, 60);
+            CornerRadii radii = new CornerRadii(8);
+            region.setBackground(new Background(new BackgroundFill(Color.GREEN, radii, Insets.EMPTY)));
+            region.setBorder(new Border(new BorderStroke(Color.BLACK, BorderStrokeStyle.SOLID,
+               radii, new BorderWidths(2))));
+            ConverterParameters parameters = new ConverterParameters();
+            parameters.width = 100;
+            parameters.height = 60;
+            parameters.allowTransformForRoot = false;
+            try {
+               new SVGConverter(parameters).convert(region, file);
+            } catch (Exception ex) {
+               throw new RuntimeException(ex);
+            }
+         });
+         Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file);
+         assertEquals("Both background and border must be exported", 2, document.getElementsByTagName("rect").getLength());
+         for (int i = 0; i < 2; i++) {
+            Element rectangle = (Element) document.getElementsByTagName("rect").item(i);
+            assertEquals("100.0", rectangle.getAttribute("width"));
+            assertEquals("60.0", rectangle.getAttribute("height"));
+            assertEquals("8.0", rectangle.getAttribute("rx"));
+            assertEquals("8.0", rectangle.getAttribute("ry"));
+         }
+         Element border = (Element) document.getElementsByTagName("rect").item(1);
+         assertEquals("stroke:rgb(0,0,0);stroke-width:2.0;fill:none;", border.getAttribute("style"));
+      } finally {
+         file.delete();
+      }
+   }
+
+   @Test
+   public void exportsNegativeBackgroundInsets() throws Exception {
+      File file = File.createTempFile("negative-background-insets", ".svg");
+      Insets[] insets = {new Insets(0, 0, -1, 0), new Insets(-2, -5, -4, -3)};
+      String[][] expected = {{"0.0", "0.0", "100.0", "61.0"}, {"-3.0", "-2.0", "108.0", "66.0"}};
+      try {
+         for (int i = 0; i < insets.length; i++) {
+            final Insets input = insets[i];
+            JFXInvoker.getInstance().invokeBlocking(() -> {
+               Region region = new Region();
+               region.resize(100, 60);
+               region.setBackground(new Background(new BackgroundFill(Color.RED, CornerRadii.EMPTY, input)));
+               ConverterParameters parameters = new ConverterParameters();
+               parameters.width = 120;
+               parameters.height = 80;
+               parameters.allowTransformForRoot = false;
+               try {
+                  new SVGConverter(parameters).convert(region, file);
+               } catch (Exception ex) {
+                  throw new RuntimeException(ex);
+               }
+            });
+            Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file);
+            assertEquals(1, document.getElementsByTagName("rect").getLength());
+            Element rectangle = (Element) document.getElementsByTagName("rect").item(0);
+            assertEquals(expected[i][0], rectangle.getAttribute("x"));
+            assertEquals(expected[i][1], rectangle.getAttribute("y"));
+            assertEquals(expected[i][2], rectangle.getAttribute("width"));
+            assertEquals(expected[i][3], rectangle.getAttribute("height"));
+         }
+      } finally {
+         file.delete();
+      }
+   }
+
    @Test
    public void exportsAsymmetricBackgroundGeometry() throws Exception {
       File file = File.createTempFile("background-insets", ".svg");
