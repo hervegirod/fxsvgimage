@@ -32,6 +32,76 @@ import static org.junit.Assert.*;
 /** Exercises converter and loader linkage when newer-JDK jars run on Java 8. */
 public class Java8CompatibilityTest {
    @Test
+   public void omitsNoneBorderStrokesWithoutDroppingVisibleLayers() throws Exception {
+      File file = File.createTempFile("none-border-strokes", ".svg");
+      try {
+         for (int layers = 1; layers <= 2; layers++) {
+            final boolean includeVisible = layers == 2;
+            JFXInvoker.getInstance().invokeBlocking(() -> {
+               Region region = new Region();
+               region.resize(100, 60);
+               BorderStroke invisible = new BorderStroke(Color.BLACK, BorderStrokeStyle.NONE,
+                  CornerRadii.EMPTY, new BorderWidths(4));
+               BorderStroke visible = new BorderStroke(Color.RED, BorderStrokeStyle.SOLID,
+                  CornerRadii.EMPTY, new BorderWidths(2));
+               region.setBorder(includeVisible ? new Border(invisible, visible) : new Border(invisible));
+               ConverterParameters parameters = new ConverterParameters();
+               parameters.width = 100;
+               parameters.height = 60;
+               parameters.allowTransformForRoot = false;
+               try {
+                  new SVGConverter(parameters).convert(region, file);
+               } catch (Exception ex) {
+                  throw new RuntimeException(ex);
+               }
+            });
+            Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file);
+            assertEquals(includeVisible ? 1 : 0, document.getElementsByTagName("rect").getLength());
+            if (includeVisible) {
+               Element border = (Element) document.getElementsByTagName("rect").item(0);
+               assertEquals("stroke:rgb(255,0,0);stroke-width:2.0;fill:none;", border.getAttribute("style"));
+            }
+         }
+      } finally {
+         file.delete();
+      }
+   }
+
+   @Test
+   public void preservesFractionalBackgroundAndBorderRadii() throws Exception {
+      File file = File.createTempFile("fractional-corner-radii", ".svg");
+      try {
+         JFXInvoker.getInstance().invokeBlocking(() -> {
+            Region region = new Region();
+            region.resize(100, 60);
+            CornerRadii radii = new CornerRadii(3.3);
+            region.setBackground(new Background(new BackgroundFill(Color.GREEN, radii, Insets.EMPTY)));
+            region.setBorder(new Border(new BorderStroke(Color.BLACK, BorderStrokeStyle.SOLID,
+               radii, new BorderWidths(2))));
+            ConverterParameters parameters = new ConverterParameters();
+            parameters.width = 100;
+            parameters.height = 60;
+            parameters.allowTransformForRoot = false;
+            try {
+               new SVGConverter(parameters).convert(region, file);
+            } catch (Exception ex) {
+               throw new RuntimeException(ex);
+            }
+         });
+         Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file);
+         assertEquals(2, document.getElementsByTagName("rect").getLength());
+         Element background = (Element) document.getElementsByTagName("rect").item(0);
+         Element border = (Element) document.getElementsByTagName("rect").item(1);
+         assertEquals("3.3", background.getAttribute("rx"));
+         assertEquals("3.3", background.getAttribute("ry"));
+         assertEquals("2.3", border.getAttribute("rx"));
+         assertEquals("2.3", border.getAttribute("ry"));
+      } finally {
+         file.delete();
+      }
+   }
+
+   @Test
    public void exportsMatchingBackgroundAndBorderRadii() throws Exception {
       File file = File.createTempFile("rounded-region-border", ".svg");
       try {

@@ -42,6 +42,7 @@ import javafx.scene.Parent;
 import javafx.scene.image.Image;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.Border;
+import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.ImagePattern;
 import javafx.scene.paint.Paint;
@@ -280,18 +281,18 @@ public class RegionConverter extends AbstractSVGConverter {
    }
 
    private void fillRect(XMLNode gNode, BackgroundWrapper wrapper, double x, double y, double width, double height) {
-      double arcWidth = wrapper.getMeanRadiiWidth();
-      double arcHeight = wrapper.getMeanRadiiHeight();
+      double radiusX = getMeanHorizontalRadius(wrapper.getRadii());
+      double radiusY = getMeanVerticalRadius(wrapper.getRadii());
       XMLNode node = new XMLNode("rect");
       node.addAttribute("width", width);
       node.addAttribute("height", height);
       node.addAttribute("x", x);
       node.addAttribute("y", y);
-      if (arcWidth != 0) {
-         node.addAttribute("rx", arcWidth / 2);
+      if (radiusX != 0) {
+         node.addAttribute("rx", radiusX);
       }
-      if (arcHeight != 0) {
-         node.addAttribute("ry", arcHeight / 2);
+      if (radiusY != 0) {
+         node.addAttribute("ry", radiusY);
       }
       StringBuilder buf = new StringBuilder();
       Paint paint = wrapper.getPaint();
@@ -353,8 +354,8 @@ public class RegionConverter extends AbstractSVGConverter {
       if (width <= 0 || height <= 0) {
          return;
       }
-      double radiusX = Math.max(0, wrapper.getMeanRadiiWidth() / 2d - offset);
-      double radiusY = Math.max(0, wrapper.getMeanRadiiHeight() / 2d - offset);
+      double radiusX = Math.max(0, getMeanHorizontalRadius(wrapper.getRadii()) - offset);
+      double radiusY = Math.max(0, getMeanVerticalRadius(wrapper.getRadii()) - offset);
       XMLNode node = new XMLNode("rect");
       node.addAttribute("width", width);
       node.addAttribute("height", height);
@@ -375,6 +376,17 @@ public class RegionConverter extends AbstractSVGConverter {
          node.addAttribute("style", style);
       }
       gNode.addChild(node);
+   }
+
+   // Read radii directly to retain fractions without changing the wrappers' public int-returning API.
+   private double getMeanHorizontalRadius(CornerRadii radii) {
+      return radii == null ? 0 : (radii.getBottomLeftHorizontalRadius() + radii.getBottomRightHorizontalRadius()
+         + radii.getTopLeftHorizontalRadius() + radii.getTopRightHorizontalRadius()) / 4d;
+   }
+
+   private double getMeanVerticalRadius(CornerRadii radii) {
+      return radii == null ? 0 : (radii.getBottomLeftVerticalRadius() + radii.getBottomRightVerticalRadius()
+         + radii.getTopLeftVerticalRadius() + radii.getTopRightVerticalRadius()) / 4d;
    }
 
    private void strokePath(XMLNode gNode, SVGPath path, BorderWrapper wrapper, Scale scale) {

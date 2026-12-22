@@ -369,6 +369,10 @@ public class Utilities implements CSSProperties {
          Iterator<BorderStroke> it = strokes.iterator();
          while (it.hasNext()) {
             BorderStroke stroke = it.next();
+            if (stroke.getTopStyle() == BorderStrokeStyle.NONE && stroke.getRightStyle() == BorderStrokeStyle.NONE
+               && stroke.getBottomStyle() == BorderStrokeStyle.NONE && stroke.getLeftStyle() == BorderStrokeStyle.NONE) {
+               continue;
+            }
             CornerRadii radii = stroke.getRadii();
             BorderWidths widths = stroke.getWidths();
 
