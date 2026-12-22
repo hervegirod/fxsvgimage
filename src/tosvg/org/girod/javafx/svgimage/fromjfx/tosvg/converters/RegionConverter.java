@@ -281,8 +281,9 @@ public class RegionConverter extends AbstractSVGConverter {
    }
 
    private void fillRect(XMLNode gNode, BackgroundWrapper wrapper, double x, double y, double width, double height) {
-      double radiusX = getMeanHorizontalRadius(wrapper.getRadii());
-      double radiusY = getMeanVerticalRadius(wrapper.getRadii());
+      double[] radii = getMeanRadii(wrapper.getRadii(), width, height);
+      double radiusX = radii[0];
+      double radiusY = radii[1];
       XMLNode node = new XMLNode("rect");
       node.addAttribute("width", width);
       node.addAttribute("height", height);
@@ -344,6 +345,7 @@ public class RegionConverter extends AbstractSVGConverter {
    }
 
    private void strokeRect(XMLNode gNode, BorderWrapper wrapper, double x, double y, double width, double height) {
+      double[] radii = getMeanRadii(wrapper.getRadii(), width, height);
       StrokeType type = wrapper.getStrokeStyle() == null ? StrokeType.INSIDE : wrapper.getStrokeStyle().getType();
       double offset = type == StrokeType.INSIDE ? wrapper.getWidth() / 2
          : type == StrokeType.OUTSIDE ? -wrapper.getWidth() / 2 : 0;
@@ -354,8 +356,8 @@ public class RegionConverter extends AbstractSVGConverter {
       if (width <= 0 || height <= 0) {
          return;
       }
-      double radiusX = Math.max(0, getMeanHorizontalRadius(wrapper.getRadii()) - offset);
-      double radiusY = Math.max(0, getMeanVerticalRadius(wrapper.getRadii()) - offset);
+      double radiusX = Math.max(0, radii[0] - offset);
+      double radiusY = Math.max(0, radii[1] - offset);
       XMLNode node = new XMLNode("rect");
       node.addAttribute("width", width);
       node.addAttribute("height", height);
@@ -378,27 +380,36 @@ public class RegionConverter extends AbstractSVGConverter {
       gNode.addChild(node);
    }
 
-   // Read radii directly to retain fractions without changing the wrappers' public int-returning API.
-   private double getMeanHorizontalRadius(CornerRadii radii) {
+   // Resolve percentages and apply the CSS overlap factor before averaging corners for SVG's single rx/ry pair.
+   private double[] getMeanRadii(CornerRadii radii, double width, double height) {
       if (radii == null) {
-         return 0;
+         return new double[]{0, 0};
       }
-      double width = region.getWidth();
-      return (radii.getBottomLeftHorizontalRadius() * (radii.isBottomLeftHorizontalRadiusAsPercentage() ? width : 1)
-         + radii.getBottomRightHorizontalRadius() * (radii.isBottomRightHorizontalRadiusAsPercentage() ? width : 1)
-         + radii.getTopLeftHorizontalRadius() * (radii.isTopLeftHorizontalRadiusAsPercentage() ? width : 1)
-         + radii.getTopRightHorizontalRadius() * (radii.isTopRightHorizontalRadiusAsPercentage() ? width : 1)) / 4d;
-   }
-
-   private double getMeanVerticalRadius(CornerRadii radii) {
-      if (radii == null) {
-         return 0;
+      double regionWidth = region.getWidth();
+      double regionHeight = region.getHeight();
+      // Clockwise from the top left.
+      double[] horizontal = {
+         radii.getTopLeftHorizontalRadius() * (radii.isTopLeftHorizontalRadiusAsPercentage() ? regionWidth : 1),
+         radii.getTopRightHorizontalRadius() * (radii.isTopRightHorizontalRadiusAsPercentage() ? regionWidth : 1),
+         radii.getBottomRightHorizontalRadius() * (radii.isBottomRightHorizontalRadiusAsPercentage() ? regionWidth : 1),
+         radii.getBottomLeftHorizontalRadius() * (radii.isBottomLeftHorizontalRadiusAsPercentage() ? regionWidth : 1)
+      };
+      double[] vertical = {
+         radii.getTopLeftVerticalRadius() * (radii.isTopLeftVerticalRadiusAsPercentage() ? regionHeight : 1),
+         radii.getTopRightVerticalRadius() * (radii.isTopRightVerticalRadiusAsPercentage() ? regionHeight : 1),
+         radii.getBottomRightVerticalRadius() * (radii.isBottomRightVerticalRadiusAsPercentage() ? regionHeight : 1),
+         radii.getBottomLeftVerticalRadius() * (radii.isBottomLeftVerticalRadiusAsPercentage() ? regionHeight : 1)
+      };
+      double[] sums = {horizontal[0] + horizontal[1], horizontal[3] + horizontal[2],
+         vertical[0] + vertical[3], vertical[1] + vertical[2]};
+      double factor = 1;
+      for (int i = 0; i < sums.length; i++) {
+         if (sums[i] > 0) {
+            factor = Math.min(factor, (i < 2 ? width : height) / sums[i]);
+         }
       }
-      double height = region.getHeight();
-      return (radii.getBottomLeftVerticalRadius() * (radii.isBottomLeftVerticalRadiusAsPercentage() ? height : 1)
-         + radii.getBottomRightVerticalRadius() * (radii.isBottomRightVerticalRadiusAsPercentage() ? height : 1)
-         + radii.getTopLeftVerticalRadius() * (radii.isTopLeftVerticalRadiusAsPercentage() ? height : 1)
-         + radii.getTopRightVerticalRadius() * (radii.isTopRightVerticalRadiusAsPercentage() ? height : 1)) / 4d;
+      return new double[]{(horizontal[0] + horizontal[1] + horizontal[2] + horizontal[3]) * factor / 4,
+         (vertical[0] + vertical[1] + vertical[2] + vertical[3]) * factor / 4};
    }
 
    private void strokePath(XMLNode gNode, SVGPath path, BorderWrapper wrapper, Scale scale) {

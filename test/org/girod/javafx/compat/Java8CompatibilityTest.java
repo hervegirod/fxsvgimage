@@ -33,6 +33,83 @@ import static org.junit.Assert.*;
 /** Exercises converter and loader linkage when newer-JDK jars run on Java 8. */
 public class Java8CompatibilityTest {
    @Test
+   public void normalizesOversizedBackgroundAndBorderRadii() throws Exception {
+      File file = File.createTempFile("oversized-corner-radii", ".svg");
+      double[][] sizes = {{100, 60}, {60, 100}, {100, 60}};
+      Insets[] insets = {Insets.EMPTY, Insets.EMPTY, new Insets(5)};
+      String[] backgroundRadii = {"30.0", "30.0", "25.0"};
+      String[] borderRadii = {"29.0", "29.0", "24.0"};
+      try {
+         for (int i = 0; i < sizes.length; i++) {
+            final double width = sizes[i][0];
+            final double height = sizes[i][1];
+            final Insets inset = insets[i];
+            JFXInvoker.getInstance().invokeBlocking(() -> {
+               Region region = new Region();
+               region.resize(width, height);
+               CornerRadii radii = new CornerRadii(40);
+               region.setBackground(new Background(new BackgroundFill(Color.GREEN, radii, inset)));
+               region.setBorder(new Border(new BorderStroke(Color.BLACK, BorderStrokeStyle.SOLID,
+                  radii, new BorderWidths(2), inset)));
+               ConverterParameters parameters = new ConverterParameters();
+               parameters.width = width;
+               parameters.height = height;
+               parameters.allowTransformForRoot = false;
+               try {
+                  new SVGConverter(parameters).convert(region, file);
+               } catch (Exception ex) {
+                  throw new RuntimeException(ex);
+               }
+            });
+            Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file);
+            assertEquals(2, document.getElementsByTagName("rect").getLength());
+            Element background = (Element) document.getElementsByTagName("rect").item(0);
+            Element border = (Element) document.getElementsByTagName("rect").item(1);
+            assertEquals(backgroundRadii[i], background.getAttribute("rx"));
+            assertEquals(backgroundRadii[i], background.getAttribute("ry"));
+            assertEquals(borderRadii[i], border.getAttribute("rx"));
+            assertEquals(borderRadii[i], border.getAttribute("ry"));
+         }
+      } finally {
+         file.delete();
+      }
+   }
+
+   @Test
+   public void oversizedCornerRoundTripMatchesJavaFx() throws Exception {
+      File file = File.createTempFile("oversized-corners-round-trip", ".svg");
+      try {
+         JFXInvoker.getInstance().invokeBlocking(() -> {
+            Region region = new Region();
+            region.resize(100, 60);
+            region.setBackground(new Background(new BackgroundFill(Color.GREEN, new CornerRadii(40), Insets.EMPTY)));
+            ConverterParameters parameters = new ConverterParameters();
+            parameters.width = 100;
+            parameters.height = 60;
+            parameters.allowTransformForRoot = false;
+            try {
+               new SVGConverter(parameters).convert(region, file);
+               WritableImage original = region.snapshot(null, null);
+               WritableImage exported = SVGLoader.load(file).snapshot(new javafx.scene.SnapshotParameters(), null);
+               assertEquals(100d, exported.getWidth(), 0d);
+               assertEquals(60d, exported.getHeight(), 0d);
+               assertEquals(Color.GREEN, exported.getPixelReader().getColor(25, 1));
+               for (int y = 0; y < 60; y++) {
+                  for (int x = 0; x < 100; x++) {
+                     assertEquals("Pixel " + x + "," + y, original.getPixelReader().getArgb(x, y),
+                        exported.getPixelReader().getArgb(x, y));
+                  }
+               }
+            } catch (Exception ex) {
+               throw new RuntimeException(ex);
+            }
+         });
+      } finally {
+         file.delete();
+      }
+   }
+
+   @Test
    public void exportsPercentageCornerRadii() throws Exception {
       File file = File.createTempFile("percentage-corner-radii", ".svg");
       try {

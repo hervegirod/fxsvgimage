@@ -6,6 +6,7 @@
 - Fix font-face CSS text updates to use a supporting parser without changing the configured global parser, including an unset default
 - Fix SVG export of rectangular region backgrounds to honor all four insets, fractional dimensions and fractional uniform corner radii, resolving percentage radii against region dimensions
 - Fix rectangular SVG region borders to preserve stroke widths, fractional sizes and insets, with inside/outside/centered alignment and fractional corner radii; omit strokes with all four side styles set to NONE
+- Scale overlapping region corner radii with a shared CSS factor for SVG backgrounds and borders before applying border stroke offsets
 - Format numeric XML attributes with locale-independent ASCII digits and decimal points; SVG coordinates and radii retain the existing precision of one decimal place
 - Known limitation: SVG region borders with different side styles, widths or paints are still approximated by a uniform border; borders visible on only some sides are not faithfully exported
 - The region inset and corner fixes above cover SVG export only; the AWT exporter retains its existing geometry behavior
