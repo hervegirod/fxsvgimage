@@ -55,11 +55,13 @@ public class DeltaEDistance {
    }
 
    private static void RGBToLAB(Color color, double[] outLab) {
-      RGBToXYZ(color.getRed(), color.getGreen(), color.getBlue(), outLab);
+      // Preserve fractional channels produced by neighborhood averaging.
+      float[] rgb = color.getRGBColorComponents(null);
+      RGBToXYZ(rgb[0] * 255d, rgb[1] * 255d, rgb[2] * 255d, outLab);
       XYZToLAB(outLab[0], outLab[1], outLab[2], outLab);
    }
 
-   private static void RGBToXYZ(int r, int g, int b, double[] outXyz) {
+   private static void RGBToXYZ(double r, double g, double b, double[] outXyz) {
       double sr = r / 255.0;
       sr = sr < 0.04045 ? sr / 12.92 : Math.pow((sr + 0.055) / 1.055, 2.4);
       double sg = g / 255.0;

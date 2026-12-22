@@ -134,7 +134,7 @@ public class ImagesComparator {
             count++;
          }
       }
-      return new Color((int) (red / count), (int) (green / count), (int) (blue / count));
+      return new Color(red / (count * 255f), green / (count * 255f), blue / (count * 255f));
    }
 
    /**
