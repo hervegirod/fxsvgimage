@@ -23,6 +23,8 @@ import java.util.Locale;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.BeforeClass;
+import org.junit.AfterClass;
 import org.w3c.css.sac.AttributeCondition;
 import org.w3c.css.sac.CombinatorCondition;
 import org.w3c.css.sac.Condition;
@@ -49,6 +51,18 @@ import com.steadystate.css.dom.Property;
 public abstract class AbstractSACParserTestUtils {
 
    private Locale systemLocale_;
+   private short parserVersion_;
+   private static short classParserVersion_;
+
+   @BeforeClass
+   public static void saveParserConfiguration() {
+      classParserVersion_ = ParserConfiguration.getInstance().getVersion();
+   }
+
+   @AfterClass
+   public static void restoreParserConfiguration() {
+      ParserConfiguration.getInstance().setVersion(classParserVersion_);
+   }
 
    /**
     * Set up
@@ -56,6 +70,7 @@ public abstract class AbstractSACParserTestUtils {
    @Before
    public void setUp() {
       systemLocale_ = Locale.getDefault();
+      parserVersion_ = ParserConfiguration.getInstance().getVersion();
       Locale.setDefault(Locale.ENGLISH);
    }
 
@@ -65,12 +80,19 @@ public abstract class AbstractSACParserTestUtils {
    @After
    public void tearDown() {
       Locale.setDefault(systemLocale_);
+      ParserConfiguration.getInstance().setVersion(parserVersion_);
    }
 
    protected abstract SACParser sacParser();
 
    protected CSSOMParser parser() {
-      return new CSSOMParser(sacParser());
+      ParserConfiguration config = ParserConfiguration.getInstance();
+      short previousVersion = config.getVersion();
+      try {
+         return new CSSOMParser(sacParser());
+      } finally {
+         config.setVersion(previousVersion);
+      }
    }
 
    protected CSSStyleSheet parse(final String css) throws IOException {

@@ -338,8 +338,8 @@ public class Utilities implements CSSProperties {
             Insets insets = fill.getInsets();
             double x = insets.getLeft();
             double y = insets.getTop();
-            double width = region.getWidth() - insets.getRight();
-            double height = region.getHeight() - insets.getBottom();
+            double width = region.getWidth() - insets.getLeft() - insets.getRight();
+            double height = region.getHeight() - insets.getTop() - insets.getBottom();
             if (width > 0 && height > 0) {
                if (paint != null) {
                   BackgroundWrapper wrapper = new BackgroundWrapper(paint);

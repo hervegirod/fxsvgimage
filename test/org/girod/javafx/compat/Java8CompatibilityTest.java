@@ -2,6 +2,11 @@ package org.girod.javafx.compat;
 
 import java.io.File;
 import javafx.scene.Group;
+import javafx.geometry.Insets;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.Background;
+import javafx.scene.layout.BackgroundFill;
+import javafx.scene.layout.CornerRadii;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Text;
@@ -17,6 +22,60 @@ import static org.junit.Assert.*;
 
 /** Exercises converter and loader linkage when newer-JDK jars run on Java 8. */
 public class Java8CompatibilityTest {
+   @Test
+   public void exportsAsymmetricBackgroundGeometry() throws Exception {
+      File file = File.createTempFile("background-insets", ".svg");
+      try {
+         JFXInvoker.getInstance().invokeBlocking(() -> {
+            Region region = new Region();
+            region.resize(100, 80);
+            region.setBackground(new Background(new BackgroundFill(Color.RED,
+               new CornerRadii(4), new Insets(2.5, 5, 11, 7.5))));
+            ConverterParameters parameters = new ConverterParameters();
+            parameters.width = 100;
+            parameters.height = 80;
+            parameters.allowTransformForRoot = false;
+            try {
+               new SVGConverter(parameters).convert(region, file);
+            } catch (Exception ex) {
+               throw new RuntimeException(ex);
+            }
+         });
+         Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file);
+         assertEquals(1, document.getElementsByTagName("rect").getLength());
+         Element rectangle = (Element) document.getElementsByTagName("rect").item(0);
+         assertEquals("7.5", rectangle.getAttribute("x"));
+         assertEquals("2.5", rectangle.getAttribute("y"));
+         assertEquals("87.5", rectangle.getAttribute("width"));
+         assertEquals("66.5", rectangle.getAttribute("height"));
+         assertEquals("4.0", rectangle.getAttribute("rx"));
+         assertEquals("4.0", rectangle.getAttribute("ry"));
+         assertEquals("rgb(255,0,0)", rectangle.getAttribute("fill"));
+      } finally {
+         file.delete();
+      }
+   }
+
+   @Test
+   public void nullConstructorParametersUseDefaults() throws Exception {
+      File first = File.createTempFile("default-parameters", ".svg");
+      File second = File.createTempFile("null-parameters", ".svg");
+      try {
+         JFXInvoker.getInstance().invokeBlocking(() -> {
+            try {
+               new SVGConverter().convert(new Rectangle(10, 10), first);
+               new SVGConverter(null).convert(new Rectangle(10, 10), second);
+            } catch (Exception ex) {
+               throw new RuntimeException(ex);
+            }
+         });
+         assertArrayEquals(java.nio.file.Files.readAllBytes(first.toPath()), java.nio.file.Files.readAllBytes(second.toPath()));
+      } finally {
+         first.delete();
+         second.delete();
+      }
+   }
+
    @Test
    public void honorsConstructorParameters() throws Exception {
       File file = File.createTempFile("converter-parameters", ".svg");

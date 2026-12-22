@@ -6,7 +6,7 @@ import java.nio.file.Files;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class RuntimeSVGReferenceTest {
+public class SVGFixtureValidationTest {
    @Test
    public void rejectsWrongTextFontAndViewport() throws Exception {
       File file = File.createTempFile("text-export-regression", ".svg");
@@ -16,14 +16,14 @@ public class RuntimeSVGReferenceTest {
          String original = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
          String[] changed = {
             original.replace("Hello World!", "Wrong text"),
-            original.replaceAll("font-size:[^;]+;", "font-size:999.0;"),
+            original.replaceAll("font-size:[^;]+;", "font-size:12.1;"),
             original.replaceAll("font-family:[^;]+;", "font-family:Wrong;"),
-            original.replaceFirst("width=\"[^\"]*\"", "width=\"999.0\"")
+            original.replaceFirst("width=\"[^\"]*\"", "width=\"100.1\"")
          };
          for (String mutation : changed) {
             assertNotEquals("The probe must change the exported SVG", original, mutation);
             Files.write(file.toPath(), mutation.getBytes(StandardCharsets.UTF_8));
-            assertFalse(source.compareWithRuntimeLayout(getClass().getResource("text.svg"), file));
+            assertFalse(new XMLComparator(getClass().getResource("text.svg"), file).compare());
          }
       } finally {
          file.delete();
@@ -40,10 +40,10 @@ public class RuntimeSVGReferenceTest {
          int rectangle = original.indexOf("<rect");
          assertTrue("The exported button must have background rectangles", rectangle >= 0);
          String mutation = original.substring(0, rectangle)
-            + original.substring(rectangle).replaceFirst("width=\"[^\"]*\"", "width=\"999.0\"");
+            + original.substring(rectangle).replaceFirst("width=\"[^\"]*\"", "width=\"119.0\"");
          assertNotEquals(original, mutation);
          Files.write(file.toPath(), mutation.getBytes(StandardCharsets.UTF_8));
-         assertFalse(source.compareWithRuntimeLayout(getClass().getResource("button.svg"), file));
+         assertFalse(new XMLComparator(getClass().getResource("button.svg"), file).compare());
       } finally {
          file.delete();
       }

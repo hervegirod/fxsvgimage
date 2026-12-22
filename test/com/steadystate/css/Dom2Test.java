@@ -21,6 +21,8 @@ import java.io.Reader;
 
 import org.junit.Assert;
 import org.junit.Test;
+import org.junit.Before;
+import org.junit.After;
 import org.w3c.css.sac.InputSource;
 import org.w3c.dom.css.CSSFontFaceRule;
 import org.w3c.dom.css.CSSImportRule;
@@ -30,6 +32,8 @@ import org.w3c.dom.css.CSSStyleRule;
 import org.w3c.dom.css.CSSStyleSheet;
 
 import com.steadystate.css.parser.CSSOMParser;
+import com.steadystate.css.parser.CSSVersion;
+import com.steadystate.css.parser.ParserConfiguration;
 import com.steadystate.css.parser.SACParserCSS2;
 
 /**
@@ -39,6 +43,18 @@ import com.steadystate.css.parser.SACParserCSS2;
  * @author rbri
  */
 public class Dom2Test {
+    private short previousVersion;
+
+    @Before
+    public void selectCss2ForDomMutations() {
+        previousVersion = ParserConfiguration.getInstance().getVersion();
+        ParserConfiguration.getInstance().setVersion(CSSVersion.CSS2);
+    }
+
+    @After
+    public void restoreDefaultParser() {
+        ParserConfiguration.getInstance().setVersion(previousVersion);
+    }
 
     @Test
     public void test() throws Exception {

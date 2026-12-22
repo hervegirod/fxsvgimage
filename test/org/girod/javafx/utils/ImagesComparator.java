@@ -122,19 +122,55 @@ public class ImagesComparator {
       }
    }
 
-   private Color averageColor(BufferedImage image, int x, int y, int radius) {
-      long red = 0, green = 0, blue = 0;
-      int count = 0;
-      for (int px = Math.max(0, x - radius); px <= Math.min(image.getWidth() - 1, x + radius); px++) {
-         for (int py = Math.max(0, y - radius); py <= Math.min(image.getHeight() - 1, y + radius); py++) {
-            int rgb = image.getRGB(px, py);
-            red += (rgb >> 16) & 255;
-            green += (rgb >> 8) & 255;
-            blue += rgb & 255;
-            count++;
+   // Summed-area tables make each neighborhood lookup constant-time.
+   private static class ColorAverages {
+      private final int width;
+      private final int height;
+      private final int stride;
+      private final long[] red;
+      private final long[] green;
+      private final long[] blue;
+
+      ColorAverages(BufferedImage image) {
+         width = image.getWidth();
+         height = image.getHeight();
+         stride = width + 1;
+         int size = Math.multiplyExact(stride, height + 1);
+         red = new long[size];
+         green = new long[size];
+         blue = new long[size];
+         for (int y = 1; y <= height; y++) {
+            long rowRed = 0, rowGreen = 0, rowBlue = 0;
+            for (int x = 1; x <= width; x++) {
+               int rgb = image.getRGB(x - 1, y - 1);
+               rowRed += (rgb >> 16) & 255;
+               rowGreen += (rgb >> 8) & 255;
+               rowBlue += rgb & 255;
+               int index = y * stride + x;
+               red[index] = red[index - stride] + rowRed;
+               green[index] = green[index - stride] + rowGreen;
+               blue[index] = blue[index - stride] + rowBlue;
+            }
          }
       }
-      return new Color(red / (count * 255f), green / (count * 255f), blue / (count * 255f));
+
+      private long sum(long[] channel, int left, int top, int right, int bottom) {
+         return channel[bottom * stride + right] - channel[top * stride + right]
+            - channel[bottom * stride + left] + channel[top * stride + left];
+      }
+
+      Color at(int x, int y, int radius) {
+         radius = Math.min(radius, Math.max(width, height));
+         int left = Math.max(0, x - radius);
+         int right = Math.min(width, x + radius + 1);
+         int top = Math.max(0, y - radius);
+         int bottom = Math.min(height, y + radius + 1);
+         long count = (long) (right - left) * (bottom - top);
+         double divisor = count * 255d;
+         return new Color((float) (sum(red, left, top, right, bottom) / divisor),
+            (float) (sum(green, left, top, right, bottom) / divisor),
+            (float) (sum(blue, left, top, right, bottom) / divisor));
+      }
    }
 
    /**
@@ -161,11 +197,13 @@ public class ImagesComparator {
          widthB = width;
          heightB = height;
       }
+      ColorAverages averagesA = params.colorSpread > 0 ? new ColorAverages(biA) : null;
+      ColorAverages averagesB = params.colorSpread > 0 ? new ColorAverages(biB) : null;
       for (int i = 0; i < width; i++) {
          for (int j = 0; j < height; j++) {
-            Color colA = params.colorSpread > 0 ? averageColor(biA, i, j, params.colorSpread)
+            Color colA = averagesA != null ? averagesA.at(i, j, params.colorSpread)
                : new Color(biA.getRGB(i, j), true);
-            Color colB = params.colorSpread > 0 ? averageColor(biB, i, j, params.colorSpread)
+            Color colB = averagesB != null ? averagesB.at(i, j, params.colorSpread)
                : new Color(biB.getRGB(i, j), true);
             double deltaRGB = DeltaEDistance.deltaE(colA, colB);
             if (deltaRGB > params.deltaERGB) {

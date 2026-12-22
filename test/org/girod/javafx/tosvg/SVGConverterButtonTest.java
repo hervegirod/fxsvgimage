@@ -34,8 +34,6 @@ package org.girod.javafx.tosvg;
 
 import java.io.File;
 import java.net.URL;
-import javafx.scene.Node;
-import javafx.scene.control.Button;
 import org.junit.After;
 import org.junit.AfterClass;
 import static org.junit.Assert.assertTrue;
@@ -80,16 +78,14 @@ public class SVGConverterButtonTest {
       utils.convert(file);
       URL url = SVGConverterButtonTest.class.getResource("button.svg");
 
-      assertTrue("Converted button svg must be equal", utils.compareWithRuntimeLayout(url, file));
+      XMLComparator comp = new XMLComparator(url, file);
+      assertTrue("Converted button svg must be equal", comp.compare());
       file.delete();
    }
 
-   public static class ButtonConverterUtils extends AbstractSVGConverterUtils {
-      @Override
-      protected Node getContent() {
-         Button button = new Button("Hello World!");
-         return button;
+   public static class ButtonConverterUtils extends FixedButtonFixture {
+      public ButtonConverterUtils() {
+         super(false);
       }
-
    }
 }

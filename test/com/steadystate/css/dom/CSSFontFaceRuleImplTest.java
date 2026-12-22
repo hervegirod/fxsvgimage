@@ -37,13 +37,16 @@ import com.steadystate.css.parser.ParserConfiguration;
  * @author rbri
  */
 public class CSSFontFaceRuleImplTest {
+    private short previousParserVersion;
 
     @Before
     public void before() {
+        previousParserVersion = ParserConfiguration.getInstance().getVersion();
     }
 
     @After
     public void after() {
+        ParserConfiguration.getInstance().setVersion(previousParserVersion);
     }
 
     /**
@@ -93,14 +96,34 @@ public class CSSFontFaceRuleImplTest {
         final ParserConfiguration config = ParserConfiguration.getInstance();
         final short previousVersion = config.getVersion();
         try {
-            for (short version : new short[] {CSSVersion.CSS1, CSSVersion.CSS2,
+            for (short version : new short[] {-1, CSSVersion.CSS1, CSSVersion.CSS2,
                     CSSVersion.CSS21, CSSVersion.CSS3}) {
-                config.setVersion(version);
                 final CSSFontFaceRuleImpl value = parseFontFaceRule("@font-face { font-family: 'Old' }");
+                config.setVersion(version);
                 value.setCssText("@font-face { font-family: 'New'; font-style: italic }");
                 Assert.assertEquals("@font-face {font-family: \"New\"; font-style: italic}", value.getCssText());
                 Assert.assertEquals(version, config.getVersion());
             }
+        }
+        finally {
+            config.setVersion(previousVersion);
+        }
+    }
+
+    @Test
+    public void invalidFontFaceTextPreservesUnsetParser() throws Exception {
+        final ParserConfiguration config = ParserConfiguration.getInstance();
+        final short previousVersion = config.getVersion();
+        try {
+            config.setVersion((short) -1);
+            try {
+                new CSSFontFaceRuleImpl().setCssText("p { color: red }");
+                Assert.fail("Expected a font-face rule error");
+            }
+            catch (org.w3c.dom.DOMException expected) {
+                Assert.assertEquals(org.w3c.dom.DOMException.INVALID_MODIFICATION_ERR, expected.code);
+            }
+            Assert.assertEquals(-1, config.getVersion());
         }
         finally {
             config.setVersion(previousVersion);

@@ -6,6 +6,51 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ImagesComparatorTest {
+   @Test
+   public void summedAreaAveragesMatchDirectAveragesAtEdgesAndLargeRadii() {
+      BufferedImage first = new BufferedImage(10, 9, BufferedImage.TYPE_INT_RGB);
+      BufferedImage second = new BufferedImage(10, 9, BufferedImage.TYPE_INT_RGB);
+      for (int x = 0; x < 10; x++) {
+         for (int y = 0; y < 9; y++) {
+            Color original = new Color(x * 10, y * 12, 70);
+            first.setRGB(x, y, original.getRGB());
+            second.setRGB(x, y, (x >= 4 && x <= 7 && y >= 3 && y <= 6
+               ? new Color(180, 20, 90) : original).getRGB());
+         }
+      }
+      for (int radius : new int[] {1, 2, 3, 1000}) {
+         int expectedDifferences = 0;
+         for (int x = 0; x < 10; x++) {
+            for (int y = 0; y < 9; y++) {
+               if (DeltaEDistance.deltaE(directAverage(first, x, y, radius),
+                       directAverage(second, x, y, radius)) > 1.5d) {
+                  expectedDifferences++;
+               }
+            }
+         }
+         ImagesComparator comparator = new ImagesComparator();
+         comparator.getParams().colorSpread = radius;
+         comparator.getParams().deltaERGB = 1.5d;
+         assertEquals("Radius " + radius, expectedDifferences,
+            comparator.compareImages(first, second).countDiffPixels());
+      }
+   }
+
+   private Color directAverage(BufferedImage image, int x, int y, int radius) {
+      long red = 0, green = 0, blue = 0;
+      int count = 0;
+      for (int px = Math.max(0, x - radius); px <= Math.min(image.getWidth() - 1, x + radius); px++) {
+         for (int py = Math.max(0, y - radius); py <= Math.min(image.getHeight() - 1, y + radius); py++) {
+            Color color = new Color(image.getRGB(px, py));
+            red += color.getRed();
+            green += color.getGreen();
+            blue += color.getBlue();
+            count++;
+         }
+      }
+      return new Color(red / (count * 255f), green / (count * 255f), blue / (count * 255f));
+   }
+
    private BufferedImage edge(int position, Color edgeColor) {
       BufferedImage image = new BufferedImage(12, 12, BufferedImage.TYPE_INT_RGB);
       for (int x = 0; x < image.getWidth(); x++) {

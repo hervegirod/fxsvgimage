@@ -36,6 +36,8 @@ import java.io.File;
 import java.net.URL;
 import javafx.scene.Node;
 import javafx.scene.text.Text;
+import javafx.scene.text.Font;
+import org.girod.javafx.svgimage.fromjfx.ConverterParameters;
 import org.junit.After;
 import org.junit.AfterClass;
 import static org.junit.Assert.assertTrue;
@@ -80,14 +82,25 @@ public class SVGConverterTextTest {
       utils.convert(file);
       URL url = SVGConverterTextTest.class.getResource("text.svg");
       
-      assertTrue("Converted text svg must be equal", utils.compareWithRuntimeLayout(url, file));
+      XMLComparator comp = new XMLComparator(url, file);
+      assertTrue("Converted text svg must be equal", comp.compare());
       file.delete();
    }
 
    public static class TextConverterUtils extends AbstractSVGConverterUtils {
       @Override
+      public void convert(File file) throws Exception {
+         ConverterParameters parameters = new ConverterParameters();
+         parameters.width = 100;
+         parameters.height = 40;
+         parameters.allowTransformForRoot = false;
+         super.convert(file, parameters);
+      }
+
+      @Override
       protected Node getContent() {
-         Text text = new Text("Hello World!");
+         Text text = new Text(10, 20, "Hello World!");
+         text.setFont(Font.font("System", 12));
          return text;
       }
 

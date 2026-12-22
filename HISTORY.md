@@ -1,5 +1,12 @@
 # History
 
+# Unreleased
+- Fix #131: Restore JitPack builds on JDK 17 with provided OpenJFX dependencies and verify the full suite across Java versions and Linux ARM64
+- Fix #106: Honor SVGConverter constructor parameters for viewport size, root transforms and insets; preserve null parameters as defaults
+- Fix font-face CSS text updates to use a supporting parser without changing the configured global parser, including an unset default
+- Fix exported rectangular region backgrounds to honor all four insets, fractional dimensions and uniform corner radii
+- Isolate parser configuration in tests, keep JavaFX alive between test windows, and use portable fixed converter fixtures and precise snapshot comparisons
+
 # 1.9.2
 - Fix #126: Add a Main class to allow to print the version of the library on the console for the fxsvgConverter library
 - Fix #127: Region nodes converted from JavaFX to svg have a black fill

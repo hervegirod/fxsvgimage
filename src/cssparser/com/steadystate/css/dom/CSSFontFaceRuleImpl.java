@@ -28,6 +28,7 @@ import org.w3c.dom.css.CSSStyleDeclaration;
 import com.steadystate.css.format.CSSFormat;
 import com.steadystate.css.parser.CSSOMParser;
 import com.steadystate.css.parser.CSSVersion;
+import com.steadystate.css.parser.ParserConfiguration;
 import com.steadystate.css.util.LangUtils;
 
 /**
@@ -80,6 +81,8 @@ public class CSSFontFaceRuleImpl extends AbstractCSSRuleImpl implements CSSFontF
                 DOMExceptionImpl.READ_ONLY_STYLE_SHEET);
         }
 
+        final ParserConfiguration config = ParserConfiguration.getInstance();
+        final short previousVersion = config.getVersion();
         try {
             final InputSource is = new InputSource(new StringReader(cssText));
             // CSS 2.1 deliberately excludes @font-face, regardless of the configured default.
@@ -107,6 +110,10 @@ public class CSSFontFaceRuleImpl extends AbstractCSSRuleImpl implements CSSFontF
                 DOMException.SYNTAX_ERR,
                 DOMExceptionImpl.SYNTAX_ERROR,
                 e.getMessage());
+        }
+        finally {
+            // Selecting a parser for this update must not change subsequent default parsers.
+            config.setVersion(previousVersion);
         }
     }
 

@@ -233,16 +233,12 @@ public class RegionConverter extends AbstractSVGConverter {
             if (wrapper.getPaint() == null) {
                continue;
             }
-            int width = (int) wrapper.getWidth();
-            int height = (int) wrapper.getHeight();
+            double width = wrapper.getWidth();
+            double height = wrapper.getHeight();
             if (width > 0 && height > 0) {
                if (path == null) {
-                  double x = 0;
-                  double y = 0;
-                  if (wrapper.isTexture()) {
-                     x = wrapper.getX();
-                     y = wrapper.getY();
-                  }
+                  double x = wrapper.getX();
+                  double y = wrapper.getY();
                   fillRect(node, wrapper, x, y, width, height);
                } else if (isScaled) {
                   Scale scale = getScale(path, width, height);
