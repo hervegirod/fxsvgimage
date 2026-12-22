@@ -356,8 +356,13 @@ public class RegionConverter extends AbstractSVGConverter {
       if (width <= 0 || height <= 0) {
          return;
       }
-      double radiusX = Math.max(0, radii[0] - offset);
-      double radiusY = Math.max(0, radii[1] - offset);
+      double radiusX = radii[0];
+      double radiusY = radii[1];
+      // JavaFX renders uniform border corners as circles, capped to the centerline rectangle.
+      if (wrapper.getRadii() != null && wrapper.getRadii().isUniform()) {
+         radiusX = Math.min(radiusX, Math.min(width, height) / 2);
+         radiusY = radiusX;
+      }
       XMLNode node = new XMLNode("rect");
       node.addAttribute("width", width);
       node.addAttribute("height", height);
@@ -385,20 +390,18 @@ public class RegionConverter extends AbstractSVGConverter {
       if (radii == null) {
          return new double[]{0, 0};
       }
-      double regionWidth = region.getWidth();
-      double regionHeight = region.getHeight();
       // Clockwise from the top left.
       double[] horizontal = {
-         radii.getTopLeftHorizontalRadius() * (radii.isTopLeftHorizontalRadiusAsPercentage() ? regionWidth : 1),
-         radii.getTopRightHorizontalRadius() * (radii.isTopRightHorizontalRadiusAsPercentage() ? regionWidth : 1),
-         radii.getBottomRightHorizontalRadius() * (radii.isBottomRightHorizontalRadiusAsPercentage() ? regionWidth : 1),
-         radii.getBottomLeftHorizontalRadius() * (radii.isBottomLeftHorizontalRadiusAsPercentage() ? regionWidth : 1)
+         radii.getTopLeftHorizontalRadius() * (radii.isTopLeftHorizontalRadiusAsPercentage() ? width : 1),
+         radii.getTopRightHorizontalRadius() * (radii.isTopRightHorizontalRadiusAsPercentage() ? width : 1),
+         radii.getBottomRightHorizontalRadius() * (radii.isBottomRightHorizontalRadiusAsPercentage() ? width : 1),
+         radii.getBottomLeftHorizontalRadius() * (radii.isBottomLeftHorizontalRadiusAsPercentage() ? width : 1)
       };
       double[] vertical = {
-         radii.getTopLeftVerticalRadius() * (radii.isTopLeftVerticalRadiusAsPercentage() ? regionHeight : 1),
-         radii.getTopRightVerticalRadius() * (radii.isTopRightVerticalRadiusAsPercentage() ? regionHeight : 1),
-         radii.getBottomRightVerticalRadius() * (radii.isBottomRightVerticalRadiusAsPercentage() ? regionHeight : 1),
-         radii.getBottomLeftVerticalRadius() * (radii.isBottomLeftVerticalRadiusAsPercentage() ? regionHeight : 1)
+         radii.getTopLeftVerticalRadius() * (radii.isTopLeftVerticalRadiusAsPercentage() ? height : 1),
+         radii.getTopRightVerticalRadius() * (radii.isTopRightVerticalRadiusAsPercentage() ? height : 1),
+         radii.getBottomRightVerticalRadius() * (radii.isBottomRightVerticalRadiusAsPercentage() ? height : 1),
+         radii.getBottomLeftVerticalRadius() * (radii.isBottomLeftVerticalRadiusAsPercentage() ? height : 1)
       };
       double[] sums = {horizontal[0] + horizontal[1], horizontal[3] + horizontal[2],
          vertical[0] + vertical[3], vertical[1] + vertical[2]};

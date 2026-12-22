@@ -33,11 +33,138 @@ import static org.junit.Assert.*;
 /** Exercises converter and loader linkage when newer-JDK jars run on Java 8. */
 public class Java8CompatibilityTest {
    @Test
+   public void insetPercentageBorderRoundTripMatchesJavaFx() throws Exception {
+      File file = File.createTempFile("inset-percentage-border", ".svg");
+      try {
+         for (double percentage : new double[]{0.25, 0.5}) {
+            JFXInvoker.getInstance().invokeBlocking(() -> {
+               Region region = new Region();
+               region.resize(100, 60);
+               region.setBorder(new Border(new BorderStroke(Color.BLACK, BorderStrokeStyle.SOLID,
+                  new CornerRadii(percentage, true), new BorderWidths(4), new Insets(15))));
+               ConverterParameters parameters = new ConverterParameters();
+               parameters.width = 100;
+               parameters.height = 60;
+               parameters.allowTransformForRoot = false;
+               try {
+                  new SVGConverter(parameters).convert(region, file);
+                  assertRegionRoundTripPixels(region, file);
+               } catch (Exception ex) {
+                  throw new RuntimeException(ex);
+               }
+            });
+            Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file);
+            assertEquals(1, document.getElementsByTagName("rect").getLength());
+            Element border = (Element) document.getElementsByTagName("rect").item(0);
+            assertEquals("17.0", border.getAttribute("x"));
+            assertEquals("17.0", border.getAttribute("y"));
+            assertEquals("66.0", border.getAttribute("width"));
+            assertEquals("26.0", border.getAttribute("height"));
+            assertEquals("13.0", border.getAttribute("rx"));
+            assertEquals("13.0", border.getAttribute("ry"));
+         }
+      } finally {
+         file.delete();
+      }
+   }
+
+   @Test
+   public void insetPercentageBackgroundRoundTripMatchesJavaFx() throws Exception {
+      File file = File.createTempFile("inset-percentage-background", ".svg");
+      double[] percentages = {0.25, 0.5};
+      String[] expectedX = {"17.5", "35.0"};
+      String[] expectedY = {"7.5", "15.0"};
+      try {
+         for (int i = 0; i < percentages.length; i++) {
+            final double percentage = percentages[i];
+            JFXInvoker.getInstance().invokeBlocking(() -> {
+               Region region = new Region();
+               region.resize(100, 60);
+               region.setBackground(new Background(new BackgroundFill(Color.GREEN,
+                  new CornerRadii(percentage, true), new Insets(15))));
+               ConverterParameters parameters = new ConverterParameters();
+               parameters.width = 100;
+               parameters.height = 60;
+               parameters.allowTransformForRoot = false;
+               try {
+                  new SVGConverter(parameters).convert(region, file);
+                  assertRegionRoundTripPixels(region, file);
+               } catch (Exception ex) {
+                  throw new RuntimeException(ex);
+               }
+            });
+            Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file);
+            assertEquals(1, document.getElementsByTagName("rect").getLength());
+            Element background = (Element) document.getElementsByTagName("rect").item(0);
+            assertEquals("15.0", background.getAttribute("x"));
+            assertEquals("15.0", background.getAttribute("y"));
+            assertEquals("70.0", background.getAttribute("width"));
+            assertEquals("30.0", background.getAttribute("height"));
+            assertEquals(expectedX[i], background.getAttribute("rx"));
+            assertEquals(expectedY[i], background.getAttribute("ry"));
+         }
+      } finally {
+         file.delete();
+      }
+   }
+
+   @Test
+   public void roundedBorderRoundTripMatchesJavaFxForEveryAlignment() throws Exception {
+      File file = File.createTempFile("rounded-border-alignment", ".svg");
+      try {
+         for (StrokeType type : StrokeType.values()) {
+            JFXInvoker.getInstance().invokeBlocking(() -> {
+               Region region = new Region();
+               region.resize(100, 60);
+               BorderStrokeStyle style = new BorderStrokeStyle(type, StrokeLineJoin.MITER,
+                  StrokeLineCap.BUTT, 10, 0, java.util.Collections.emptyList());
+               region.setBorder(new Border(new BorderStroke(Color.BLACK, style,
+                  new CornerRadii(12), new BorderWidths(4))));
+               ConverterParameters parameters = new ConverterParameters();
+               parameters.width = 100;
+               parameters.height = 60;
+               parameters.allowTransformForRoot = false;
+               try {
+                  new SVGConverter(parameters).convert(region, file);
+                  assertRegionRoundTripPixels(region, file);
+               } catch (Exception ex) {
+                  throw new RuntimeException(ex);
+               }
+            });
+            Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file);
+            assertEquals(1, document.getElementsByTagName("rect").getLength());
+            Element border = (Element) document.getElementsByTagName("rect").item(0);
+            assertEquals("12.0", border.getAttribute("rx"));
+            assertEquals("12.0", border.getAttribute("ry"));
+         }
+      } finally {
+         file.delete();
+      }
+   }
+
+   private static void assertRegionRoundTripPixels(Region region, File file) throws Exception {
+      javafx.scene.SnapshotParameters snapshot = new javafx.scene.SnapshotParameters();
+      // Include outside strokes and preserve the coordinates of inset fills.
+      snapshot.setViewport(new javafx.geometry.Rectangle2D(-5, -5, 110, 70));
+      WritableImage original = region.snapshot(snapshot, null);
+      WritableImage exported = SVGLoader.load(file).snapshot(snapshot, null);
+      assertEquals(original.getWidth(), exported.getWidth(), 0d);
+      assertEquals(original.getHeight(), exported.getHeight(), 0d);
+      for (int y = 0; y < 70; y++) {
+         for (int x = 0; x < 110; x++) {
+            assertEquals("Pixel " + x + "," + y, original.getPixelReader().getArgb(x, y),
+               exported.getPixelReader().getArgb(x, y));
+         }
+      }
+   }
+
+   @Test
    public void normalizesOversizedBackgroundAndBorderRadii() throws Exception {
       File file = File.createTempFile("oversized-corner-radii", ".svg");
       double[][] sizes = {{100, 60}, {60, 100}, {100, 60}};
       Insets[] insets = {Insets.EMPTY, Insets.EMPTY, new Insets(5)};
       String[] backgroundRadii = {"30.0", "30.0", "25.0"};
+      // Uniform borders also cap their circular radius to half the centerline's shorter side.
       String[] borderRadii = {"29.0", "29.0", "24.0"};
       try {
          for (int i = 0; i < sizes.length; i++) {
@@ -136,7 +263,7 @@ public class Java8CompatibilityTest {
          Element border = (Element) document.getElementsByTagName("rect").item(1);
          assertEquals("50.0", background.getAttribute("rx"));
          assertEquals("30.0", background.getAttribute("ry"));
-         assertEquals("49.0", border.getAttribute("rx"));
+         assertEquals("29.0", border.getAttribute("rx"));
          assertEquals("29.0", border.getAttribute("ry"));
       } finally {
          file.delete();
@@ -248,8 +375,8 @@ public class Java8CompatibilityTest {
          Element border = (Element) document.getElementsByTagName("rect").item(1);
          assertEquals("3.3", background.getAttribute("rx"));
          assertEquals("3.3", background.getAttribute("ry"));
-         assertEquals("2.3", border.getAttribute("rx"));
-         assertEquals("2.3", border.getAttribute("ry"));
+         assertEquals("3.3", border.getAttribute("rx"));
+         assertEquals("3.3", border.getAttribute("ry"));
       } finally {
          file.delete();
       }
@@ -288,8 +415,8 @@ public class Java8CompatibilityTest {
          assertEquals("1.0", border.getAttribute("y"));
          assertEquals("98.0", border.getAttribute("width"));
          assertEquals("58.0", border.getAttribute("height"));
-         assertEquals("7.0", border.getAttribute("rx"));
-         assertEquals("7.0", border.getAttribute("ry"));
+         assertEquals("8.0", border.getAttribute("rx"));
+         assertEquals("8.0", border.getAttribute("ry"));
          assertEquals("stroke:rgb(0,0,0);stroke-width:2.0;fill:none;", border.getAttribute("style"));
       } finally {
          file.delete();
@@ -299,9 +426,9 @@ public class Java8CompatibilityTest {
    @Test
    public void exportsBorderStrokeAlignments() throws Exception {
       StrokeType[] types = {StrokeType.INSIDE, StrokeType.CENTERED, StrokeType.OUTSIDE};
-      String[][] expected = {{"2.0", "2.0", "96.0", "56.0", "6.0"},
+      String[][] expected = {{"2.0", "2.0", "96.0", "56.0", "8.0"},
          {"0.0", "0.0", "100.0", "60.0", "8.0"},
-         {"-2.0", "-2.0", "104.0", "64.0", "10.0"}};
+         {"-2.0", "-2.0", "104.0", "64.0", "8.0"}};
       for (int i = 0; i < types.length; i++) {
          BorderStrokeStyle style = new BorderStrokeStyle(types[i], StrokeLineJoin.MITER,
             StrokeLineCap.BUTT, 10, 0, java.util.Collections.emptyList());
@@ -314,10 +441,10 @@ public class Java8CompatibilityTest {
    public void exportsFractionalBorderSizesAndInsets() throws Exception {
       Element positive = exportBorder(100.5, 60.5, BorderStrokeStyle.SOLID, 8,
          new Insets(2.5, 5, 11, 7.5));
-      assertBorderGeometry(positive, new String[]{"9.5", "4.5", "84.0", "43.0", "6.0"});
+      assertBorderGeometry(positive, new String[]{"9.5", "4.5", "84.0", "43.0", "8.0"});
       Element negative = exportBorder(100.5, 60.5, BorderStrokeStyle.SOLID, 1,
          new Insets(-2, -5, -4, -3));
-      assertBorderGeometry(negative, new String[]{"-1.0", "0.0", "104.5", "62.5", "0.0"});
+      assertBorderGeometry(negative, new String[]{"-1.0", "0.0", "104.5", "62.5", "1.0"});
    }
 
    @Test
