@@ -51,10 +51,10 @@ repositories {
 }
 dependencies {
   // Core only
-  implementation 'com.github.hervegirod:fxsvgimage:1.9.1'
+  implementation 'com.github.hervegirod:fxsvgimage:1.9.2'
 
   // Add this for CSS stylesheet support
-  implementation 'com.github.hervegirod:fxsvgimage:1.9:cssparser'
+  implementation 'com.github.hervegirod:fxsvgimage:1.9.2:cssparser'
 }
 ```
 See https://jitpack.io/ for info on the syntax for other build systems such as sbt, leiningen etc.
@@ -67,13 +67,25 @@ See [HISTORY.md](HISTORY.md)
 Run `mvn clean install -DskipTests` to build and install the library, including the CSS parser,
 sources and Javadoc jars. Use either a Java 8 JDK that includes JavaFX or JDK 11 or later.
 On JDK 11+, Maven automatically supplies OpenJFX for compilation and testing. This also allows
-JitPack to build with JDK 17. The Java 8 source and bytecode targets are unchanged.
+JitPack to build with JDK 17, selected in `jitpack.yml`. The Java 8 source and bytecode targets
+are unchanged. JDK 9 and 10 are not supported build environments.
 
 OpenJFX dependencies have `provided` scope: applications still supply their own JavaFX runtime,
 and JavaFX is neither bundled in the library jars nor added as a transitive runtime dependency.
-The build defaults to OpenJFX 11.0.2; use `-Djavafx.version=<version>` to select another version
-compatible with your build JDK and platform (macOS ARM64 requires OpenJFX 17 or later).
+The build defaults to OpenJFX 17.0.21, which supports JDK 11+ and selects native libraries for
+both x86_64 and ARM64 on macOS and Linux. Use `-Djavafx.version=<version>` to select another
+version compatible with your build JDK and platform. If your JDK already supplies JavaFX,
+`-Dskip.openjfx` disables the profile. The default OpenJFX version does not support Windows ARM64.
 Tests that initialize JavaFX require a graphical environment.
+
+`mvn verify` checks compiled code against the Java 8 API using Animal Sniffer. JavaFX and the
+DOM CSS/stylesheet APIs are excluded from that signature check. CI also compiles with Java 8
+and bundled JavaFX, and runs SVG loading and JavaFX-to-SVG converter tests on Java 8 against
+the classes compiled by newer JDKs, without recompiling them. These runtime tests cover
+representative paths rather than every converter operation.
+
+This fix requires a new release tag (or a branch/commit dependency) on JitPack; it does not
+change artifacts for the existing `1.9.2` tag.
 
 # Usage
 This tools allows to allows to convert a SVG file to a JavaFX Node tree or an Image. Just calls one of the static `load` methods, for example:

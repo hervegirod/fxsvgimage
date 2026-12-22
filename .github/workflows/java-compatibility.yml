@@ -1,0 +1,57 @@
+name: Java compatibility
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  COMPATIBILITY_TESTS: SVGLoaderTest,Java8CompatibilityTest
+
+jobs:
+  java8-compatibility:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ['8', '11', '17', '25']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: ${{ matrix.java == '8' && 'zulu' || 'temurin' }}
+          java-version: ${{ matrix.java }}
+          java-package: ${{ matrix.java == '8' && 'jdk+fx' || 'jdk' }}
+          cache: maven
+      - name: Build and verify Java 8 API usage
+        run: xvfb-run -a mvn -B clean verify -Dtest="$COMPATIBILITY_TESTS"
+      - name: Select Java 8 with bundled JavaFX
+        if: matrix.java != '8'
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: '8'
+          java-package: jdk+fx
+      - name: Run the built jars on Java 8 without recompiling
+        run: |
+          mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath -Dmdep.outputFile=target/java8-test-classpath.txt
+          xvfb-run -a java -cp "target/*:target/test-classes:$(cat target/java8-test-classpath.txt)" \
+            org.junit.runner.JUnitCore \
+            org.girod.javafx.svgimage.SVGLoaderTest \
+            org.girod.javafx.compat.Java8CompatibilityTest
+
+  linux-arm64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Test the default ARM64 JavaFX natives
+        run: xvfb-run -a mvn -B clean verify -Dtest="$COMPATIBILITY_TESTS"

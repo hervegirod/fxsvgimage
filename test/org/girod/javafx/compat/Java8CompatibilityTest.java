@@ -1,0 +1,48 @@
+package org.girod.javafx.compat;
+
+import java.io.File;
+import javafx.scene.Group;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.text.Text;
+import javax.xml.parsers.DocumentBuilderFactory;
+import org.girod.javafx.svgimage.SVGLoader;
+import org.girod.javafx.svgimage.fromjfx.tosvg.SVGConverter;
+import org.girod.javafx.tosvg.JFXInvoker;
+import org.junit.Test;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import static org.junit.Assert.*;
+
+/** Exercises converter and loader linkage when newer-JDK jars run on Java 8. */
+public class Java8CompatibilityTest {
+   @Test
+   public void convertsShapesAndTextAndLoadsTheResult() throws Exception {
+      File file = File.createTempFile("java8-compatibility", ".svg");
+      try {
+         JFXInvoker.getInstance().invokeBlocking(() -> {
+            Rectangle rectangle = new Rectangle(10, 10, 20, 30);
+            rectangle.setFill(Color.GREEN);
+            rectangle.setStroke(Color.RED);
+            Text text = new Text(10, 60, "Java 8 compatibility");
+            Group group = new Group(rectangle, text);
+            try {
+               new SVGConverter().convert(group, file);
+            } catch (Exception ex) {
+               throw new RuntimeException(ex);
+            }
+         });
+
+         Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file);
+         assertEquals("svg", document.getDocumentElement().getTagName());
+         assertEquals(1, document.getElementsByTagName("rect").getLength());
+         Element rectangle = (Element) document.getElementsByTagName("rect").item(0);
+         assertEquals(20d, Double.parseDouble(rectangle.getAttribute("width")), 0.001d);
+         assertEquals(30d, Double.parseDouble(rectangle.getAttribute("height")), 0.001d);
+         assertEquals("Java 8 compatibility", document.getElementsByTagName("text").item(0).getTextContent());
+         assertNotNull("The exported SVG should load on the same runtime", SVGLoader.load(file));
+      } finally {
+         file.delete();
+      }
+   }
+}

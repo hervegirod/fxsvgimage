@@ -97,6 +97,33 @@
       <plugins>
          <plugin>
             <groupId>org.codehaus.mojo</groupId>
+            <artifactId>animal-sniffer-maven-plugin</artifactId>
+            <version>1.27</version>
+            <configuration>
+               <signature>
+                  <groupId>org.codehaus.mojo.signature</groupId>
+                  <artifactId>java18</artifactId>
+                  <version>1.0</version>
+               </signature>
+               <ignores>
+                  <!-- These APIs are checked by the Java 8 + JavaFX CI build. -->
+                  <ignore>javafx.*</ignore>
+                  <ignore>org.w3c.dom.css.*</ignore>
+                  <ignore>org.w3c.dom.stylesheets.*</ignore>
+               </ignores>
+            </configuration>
+            <executions>
+               <execution>
+                  <id>check-java8-api</id>
+                  <phase>verify</phase>
+                  <goals>
+                     <goal>check</goal>
+                  </goals>
+               </execution>
+            </executions>
+         </plugin>
+         <plugin>
+            <groupId>org.codehaus.mojo</groupId>
             <artifactId>build-helper-maven-plugin</artifactId>
             <version>3.6.1</version>
             <executions>
@@ -210,9 +237,12 @@
          <id>openjfx</id>
          <activation>
             <jdk>[11,)</jdk>
+            <property>
+               <name>!skip.openjfx</name>
+            </property>
          </activation>
          <properties>
-            <javafx.version>11.0.2</javafx.version>
+            <javafx.version>17.0.21</javafx.version>
          </properties>
          <dependencies>
             <!-- The application supplies JavaFX at runtime, including on Java 8. -->
