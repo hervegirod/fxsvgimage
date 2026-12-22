@@ -23,12 +23,14 @@ public class Java8CompatibilityTest {
          new NoClassDefFoundError("missing/Class")
       };
       for (Error error : errors) {
+         Error actual = null;
          try {
             JFXInvoker.getInstance().invokeBlocking(() -> { throw error; });
-            fail("Expected the original linkage error");
-         } catch (Error actual) {
-            assertSame("The error identifying the missing API must be preserved", error, actual);
+         } catch (Error caught) {
+            actual = caught;
          }
+         assertNotNull("Expected the original linkage error", actual);
+         assertSame("The error identifying the missing API must be preserved", error, actual);
       }
    }
 
