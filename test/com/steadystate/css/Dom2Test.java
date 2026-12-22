@@ -30,7 +30,6 @@ import org.w3c.dom.css.CSSStyleRule;
 import org.w3c.dom.css.CSSStyleSheet;
 
 import com.steadystate.css.parser.CSSOMParser;
-import com.steadystate.css.parser.CSSVersion;
 import com.steadystate.css.parser.SACParserCSS2;
 
 /**
@@ -51,7 +50,7 @@ public class Dom2Test {
 
         // set CSS2 parser because this test contains test for features
         // no longer supported by CSS21new SACParserCSS2(
-        final CSSOMParser parser = new CSSOMParser(CSSVersion.CSS2);
+        final CSSOMParser parser = new CSSOMParser(new SACParserCSS2());
         final ErrorHandler errorHandler = new ErrorHandler();
         parser.setErrorHandler(errorHandler);
         final CSSStyleSheet stylesheet = parser.parseStyleSheet(source, null, null);

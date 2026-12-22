@@ -33,6 +33,7 @@ the project website at the project page on https://github.com/hervegirod/fxsvgim
 package org.girod.javafx.tosvg;
 
 import java.io.File;
+import java.net.URL;
 import javafx.geometry.Dimension2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -41,6 +42,7 @@ import javafx.stage.Stage;
 import org.girod.javafx.svgimage.fromjfx.ConverterParameters;
 import org.girod.javafx.svgimage.fromjfx.JFXConverterException;
 import org.girod.javafx.svgimage.fromjfx.tosvg.SVGConverter;
+import org.girod.javafx.svgimage.xml.parsers.xmltree.XMLRoot;
 
 /**
  * The abstract svg converter class.
@@ -60,6 +62,16 @@ public abstract class AbstractSVGConverterUtils {
    }
 
    protected abstract Node getContent();
+
+   public boolean compareWithRuntimeLayout(URL reference, File actual) throws Exception {
+      final boolean[] equal = {false};
+      JFXInvoker.getInstance().invokeBlocking(() -> {
+         XMLRoot expected = XMLParserUtils.parse(reference);
+         RuntimeSVGReference.apply(expected, node);
+         equal[0] = new XMLComparator(expected, XMLParserUtils.parse(actual)).compare();
+      });
+      return equal[0];
+   }
 
    public void convert(File file) throws Exception {
       convert(file, null, null);

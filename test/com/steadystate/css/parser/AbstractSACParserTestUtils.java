@@ -70,7 +70,7 @@ public abstract class AbstractSACParserTestUtils {
    protected abstract SACParser sacParser();
 
    protected CSSOMParser parser() {
-      return new CSSOMParser();
+      return new CSSOMParser(sacParser());
    }
 
    protected CSSStyleSheet parse(final String css) throws IOException {

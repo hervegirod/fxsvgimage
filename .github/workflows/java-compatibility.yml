@@ -9,9 +9,6 @@ on:
 permissions:
   contents: read
 
-env:
-  COMPATIBILITY_TESTS: SVGLoaderTest,Java8CompatibilityTest
-
 jobs:
   java8-compatibility:
     runs-on: ubuntu-24.04
@@ -29,7 +26,7 @@ jobs:
           java-package: ${{ matrix.java == '8' && 'jdk+fx' || 'jdk' }}
           cache: maven
       - name: Build and verify Java 8 API usage
-        run: xvfb-run -a mvn -B clean verify -Dtest="$COMPATIBILITY_TESTS"
+        run: xvfb-run -a mvn -B clean verify
       - name: Select Java 8 with bundled JavaFX
         if: matrix.java != '8'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
@@ -40,10 +37,18 @@ jobs:
       - name: Run the built jars on Java 8 without recompiling
         run: |
           mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath -Dmdep.outputFile=target/java8-test-classpath.txt
+          mapfile -t test_classes < <(python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          names = sorted({ET.parse(p).getroot().attrib['name'] for p in Path('target/surefire-reports').glob('TEST-*.xml')})
+          if not names:
+              raise SystemExit('No test suites were found')
+          print('\n'.join(names))
+          PY
+          )
+          test "${#test_classes[@]}" -gt 0
           xvfb-run -a java -cp "target/*:target/test-classes:$(cat target/java8-test-classpath.txt)" \
-            org.junit.runner.JUnitCore \
-            org.girod.javafx.svgimage.SVGLoaderTest \
-            org.girod.javafx.compat.Java8CompatibilityTest
+            org.junit.runner.JUnitCore "${test_classes[@]}"
 
   linux-arm64:
     runs-on: ubuntu-24.04-arm
@@ -56,4 +61,4 @@ jobs:
           java-version: '17'
           cache: maven
       - name: Test the default ARM64 JavaFX natives
-        run: xvfb-run -a mvn -B clean verify -Dtest="$COMPATIBILITY_TESTS"
+        run: xvfb-run -a mvn -B clean verify

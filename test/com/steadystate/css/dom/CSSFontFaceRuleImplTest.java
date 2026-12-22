@@ -28,6 +28,7 @@ import org.w3c.dom.css.CSSStyleSheet;
 import com.steadystate.css.format.CSSFormat;
 import com.steadystate.css.parser.CSSOMParser;
 import com.steadystate.css.parser.CSSVersion;
+import com.steadystate.css.parser.ParserConfiguration;
 
 /**
 /**
@@ -85,6 +86,25 @@ public class CSSFontFaceRuleImplTest {
 
         value = parseFontFaceRule("@font-face { font-style: cute; }");
         Assert.assertEquals("font-style: cute", value.getStyle().toString());
+    }
+
+    @Test
+    public void setCssTextDoesNotDependOnTheDefaultParser() throws Exception {
+        final ParserConfiguration config = ParserConfiguration.getInstance();
+        final short previousVersion = config.getVersion();
+        try {
+            for (short version : new short[] {CSSVersion.CSS1, CSSVersion.CSS2,
+                    CSSVersion.CSS21, CSSVersion.CSS3}) {
+                config.setVersion(version);
+                final CSSFontFaceRuleImpl value = parseFontFaceRule("@font-face { font-family: 'Old' }");
+                value.setCssText("@font-face { font-family: 'New'; font-style: italic }");
+                Assert.assertEquals("@font-face {font-family: \"New\"; font-style: italic}", value.getCssText());
+                Assert.assertEquals(version, config.getVersion());
+            }
+        }
+        finally {
+            config.setVersion(previousVersion);
+        }
     }
 
     /**

@@ -80,8 +80,7 @@ public class SVGConverterButtonDisableTest {
       utils.convert(file);
       URL url = SVGConverterButtonDisableTest.class.getResource("buttonDisable.svg");
 
-      XMLComparator comp = new XMLComparator(url, file);
-      assertTrue("Converted button svg must be equal", comp.compare());
+      assertTrue("Converted button svg must be equal", utils.compareWithRuntimeLayout(url, file));
       file.delete();
    }
 

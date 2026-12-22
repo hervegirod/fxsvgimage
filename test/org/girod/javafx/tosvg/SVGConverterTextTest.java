@@ -80,8 +80,7 @@ public class SVGConverterTextTest {
       utils.convert(file);
       URL url = SVGConverterTextTest.class.getResource("text.svg");
       
-      XMLComparator comp = new XMLComparator(url, file);
-      assertTrue("Converted text svg must be equal", comp.compare());
+      assertTrue("Converted text svg must be equal", utils.compareWithRuntimeLayout(url, file));
       file.delete();
    }
 

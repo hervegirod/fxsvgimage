@@ -27,6 +27,7 @@ import org.w3c.dom.css.CSSStyleDeclaration;
 
 import com.steadystate.css.format.CSSFormat;
 import com.steadystate.css.parser.CSSOMParser;
+import com.steadystate.css.parser.CSSVersion;
 import com.steadystate.css.util.LangUtils;
 
 /**
@@ -81,7 +82,8 @@ public class CSSFontFaceRuleImpl extends AbstractCSSRuleImpl implements CSSFontF
 
         try {
             final InputSource is = new InputSource(new StringReader(cssText));
-            final CSSOMParser parser = new CSSOMParser();
+            // CSS 2.1 deliberately excludes @font-face, regardless of the configured default.
+            final CSSOMParser parser = new CSSOMParser(CSSVersion.CSS3);
             final CSSRule r = parser.parseRule(is);
 
             // The rule must be a font face rule

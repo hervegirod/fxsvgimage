@@ -48,6 +48,7 @@ public class JFXInvoker {
    private JFXInvoker() {
       // make sure that the JavaFX Platform is initialized, the Panel is not used
       JFXPanel jfxPanel = new JFXPanel();
+      Platform.setImplicitExit(false);
    }
 
    /**

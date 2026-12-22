@@ -82,10 +82,9 @@ the x64 native libraries cannot run JavaFX tests on a native ARM64 JDK.
 Tests that initialize JavaFX require a graphical environment.
 
 `mvn verify` checks compiled code against the Java 8 API using Animal Sniffer. Only JavaFX is
-excluded from that signature check. CI also compiles with Java 8
-and bundled JavaFX, and runs SVG loading and JavaFX-to-SVG converter tests on Java 8 against
-the classes compiled by newer JDKs, without recompiling them. These runtime tests cover
-representative paths rather than every converter operation.
+excluded from that signature check. CI runs the full test suite on Java 8 with bundled JavaFX
+and on JDK 11, 17 and 25. It then reruns that suite against the packaged jars on Java 8,
+without recompilation. A Linux ARM64 job also runs the full suite with the default native dependencies.
 
 This fix requires a new release tag (or a branch/commit dependency) on JitPack; it does not
 change artifacts for the existing `1.9.2` tag.

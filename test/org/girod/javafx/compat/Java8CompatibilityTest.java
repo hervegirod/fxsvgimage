@@ -7,6 +7,7 @@ import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Text;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.girod.javafx.svgimage.SVGLoader;
+import org.girod.javafx.svgimage.fromjfx.ConverterParameters;
 import org.girod.javafx.svgimage.fromjfx.tosvg.SVGConverter;
 import org.girod.javafx.tosvg.JFXInvoker;
 import org.junit.Test;
@@ -16,6 +17,35 @@ import static org.junit.Assert.*;
 
 /** Exercises converter and loader linkage when newer-JDK jars run on Java 8. */
 public class Java8CompatibilityTest {
+   @Test
+   public void honorsConstructorParameters() throws Exception {
+      File file = File.createTempFile("converter-parameters", ".svg");
+      try {
+         for (boolean allowTransform : new boolean[] {false, true}) {
+            ConverterParameters parameters = new ConverterParameters();
+            parameters.width = 120;
+            parameters.height = 80;
+            parameters.allowTransformForRoot = allowTransform;
+            JFXInvoker.getInstance().invokeBlocking(() -> {
+               Rectangle rectangle = new Rectangle(20, 30);
+               rectangle.setTranslateX(12);
+               rectangle.setTranslateY(7);
+               try {
+                  new SVGConverter(parameters).convert(rectangle, file);
+               } catch (Exception ex) {
+                  throw new RuntimeException(ex);
+               }
+            });
+            Element svg = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getDocumentElement();
+            assertEquals(120d, Double.parseDouble(svg.getAttribute("width")), 0.001d);
+            assertEquals(80d, Double.parseDouble(svg.getAttribute("height")), 0.001d);
+            assertEquals(allowTransform ? "translate(12.0 7.0)" : "", svg.getAttribute("transform"));
+         }
+      } finally {
+         file.delete();
+      }
+   }
+
    @Test
    public void preservesLinkageErrorsFromTheFxThread() throws Exception {
       Error[] errors = {

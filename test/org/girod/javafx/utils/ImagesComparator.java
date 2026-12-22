@@ -122,6 +122,21 @@ public class ImagesComparator {
       }
    }
 
+   private Color averageColor(BufferedImage image, int x, int y, int radius) {
+      long red = 0, green = 0, blue = 0;
+      int count = 0;
+      for (int px = Math.max(0, x - radius); px <= Math.min(image.getWidth() - 1, x + radius); px++) {
+         for (int py = Math.max(0, y - radius); py <= Math.min(image.getHeight() - 1, y + radius); py++) {
+            int rgb = image.getRGB(px, py);
+            red += (rgb >> 16) & 255;
+            green += (rgb >> 8) & 255;
+            blue += rgb & 255;
+            count++;
+         }
+      }
+      return new Color((int) (red / count), (int) (green / count), (int) (blue / count));
+   }
+
    /**
     * Compare two images.
     *
@@ -148,11 +163,10 @@ public class ImagesComparator {
       }
       for (int i = 0; i < width; i++) {
          for (int j = 0; j < height; j++) {
-            int rgbA = biA.getRGB(i, j);
-            Color colA = new Color(rgbA, true);
-            int rgbB = biB.getRGB(i, j);
-            Color colB = new Color(rgbB, true);
-            // we use https://en.wikipedia.org/wiki/Color_difference#CIELAB_%CE%94E* to compute the colors distance
+            Color colA = params.colorSpread > 0 ? averageColor(biA, i, j, params.colorSpread)
+               : new Color(biA.getRGB(i, j), true);
+            Color colB = params.colorSpread > 0 ? averageColor(biB, i, j, params.colorSpread)
+               : new Color(biB.getRGB(i, j), true);
             double deltaRGB = DeltaEDistance.deltaE(colA, colB);
             if (deltaRGB > params.deltaERGB) {
                countDiffPixels++;
@@ -207,7 +221,9 @@ public class ImagesComparator {
        */
       public short sizeType = SIZE_UNCHANGED;
       /**
-       * Set the pixels spread to compute the color.
+       * Radius for averaging RGB colors before comparison. Zero compares pixels directly.
+       * Averaging reduces rasterizer-specific antialiasing noise; image dimensions and
+       * the configured color-distance and differing-pixel limits are still checked.
        */
       public int colorSpread = 0;      
       /**
