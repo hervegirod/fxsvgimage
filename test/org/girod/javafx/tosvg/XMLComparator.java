@@ -155,7 +155,7 @@ public class XMLComparator {
          System.err.println(getPath(node2) + " CDATA is not empty");
          return false;
       } else if (!node1.getCDATA().equals(node2.getCDATA())) {
-         String effectiveValue = node1.getCDATA();
+         String effectiveValue = node2.getCDATA();
          System.err.println(getPath(node2) + " CDATA " + effectiveValue + " is not the expected " + node1.getCDATA());
          return false;
       }
