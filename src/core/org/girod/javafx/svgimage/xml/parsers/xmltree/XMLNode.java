@@ -35,6 +35,7 @@ package org.girod.javafx.svgimage.xml.parsers.xmltree;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
@@ -713,9 +714,7 @@ public class XMLNode implements ElementNode {
    }
 
    private String format(float f) {
-      String s = String.format("%.1f", f);
-      s = s.replace(",", ".");
-      return s;
+      return String.format(Locale.ROOT, "%.1f", f);
    }
 
    @Override

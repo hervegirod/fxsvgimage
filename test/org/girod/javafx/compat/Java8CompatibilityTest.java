@@ -1,6 +1,7 @@
 package org.girod.javafx.compat;
 
 import java.io.File;
+import java.util.Locale;
 import javafx.scene.Group;
 import javafx.scene.image.WritableImage;
 import javafx.geometry.Insets;
@@ -31,6 +32,82 @@ import static org.junit.Assert.*;
 
 /** Exercises converter and loader linkage when newer-JDK jars run on Java 8. */
 public class Java8CompatibilityTest {
+   @Test
+   public void exportsPercentageCornerRadii() throws Exception {
+      File file = File.createTempFile("percentage-corner-radii", ".svg");
+      try {
+         JFXInvoker.getInstance().invokeBlocking(() -> {
+            Region region = new Region();
+            region.resize(100, 60);
+            CornerRadii radii = new CornerRadii(0.5, true);
+            region.setBackground(new Background(new BackgroundFill(Color.GREEN, radii, Insets.EMPTY)));
+            region.setBorder(new Border(new BorderStroke(Color.BLACK, BorderStrokeStyle.SOLID,
+               radii, new BorderWidths(2))));
+            ConverterParameters parameters = new ConverterParameters();
+            parameters.width = 100;
+            parameters.height = 60;
+            parameters.allowTransformForRoot = false;
+            try {
+               new SVGConverter(parameters).convert(region, file);
+            } catch (Exception ex) {
+               throw new RuntimeException(ex);
+            }
+         });
+         Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file);
+         assertEquals(2, document.getElementsByTagName("rect").getLength());
+         Element background = (Element) document.getElementsByTagName("rect").item(0);
+         Element border = (Element) document.getElementsByTagName("rect").item(1);
+         assertEquals("50.0", background.getAttribute("rx"));
+         assertEquals("30.0", background.getAttribute("ry"));
+         assertEquals("49.0", border.getAttribute("rx"));
+         assertEquals("29.0", border.getAttribute("ry"));
+      } finally {
+         file.delete();
+      }
+   }
+
+   @Test
+   public void exportsValidSvgNumbersWithPersianLocale() throws Exception {
+      File file = File.createTempFile("persian-locale-region", ".svg");
+      try {
+         JFXInvoker.getInstance().invokeBlocking(() -> {
+            Locale previous = Locale.getDefault();
+            Locale previousFormat = Locale.getDefault(Locale.Category.FORMAT);
+            Locale previousDisplay = Locale.getDefault(Locale.Category.DISPLAY);
+            try {
+               Locale.setDefault(Locale.forLanguageTag("fa-IR"));
+               Region region = new Region();
+               region.resize(100, 60);
+               region.setBackground(new Background(new BackgroundFill(Color.RED, new CornerRadii(2.5), Insets.EMPTY)));
+               ConverterParameters parameters = new ConverterParameters();
+               parameters.width = 100;
+               parameters.height = 60;
+               parameters.allowTransformForRoot = false;
+               new SVGConverter(parameters).convert(region, file);
+               Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file);
+               Element rectangle = (Element) document.getElementsByTagName("rect").item(0);
+               assertEquals("100.0", rectangle.getAttribute("width"));
+               assertEquals("60.0", rectangle.getAttribute("height"));
+               assertEquals("2.5", rectangle.getAttribute("rx"));
+               assertEquals("2.5", rectangle.getAttribute("ry"));
+               assertEquals("0.0", rectangle.getAttribute("x"));
+               assertEquals("0.0", rectangle.getAttribute("y"));
+               SVGImage loaded = SVGLoader.load(file);
+               assertEquals(100d, loaded.getLayoutBounds().getWidth(), 0.001d);
+               assertEquals(60d, loaded.getLayoutBounds().getHeight(), 0.001d);
+            } catch (Exception ex) {
+               throw new RuntimeException(ex);
+            } finally {
+               Locale.setDefault(previous);
+               Locale.setDefault(Locale.Category.FORMAT, previousFormat);
+               Locale.setDefault(Locale.Category.DISPLAY, previousDisplay);
+            }
+         });
+      } finally {
+         file.delete();
+      }
+   }
+
    @Test
    public void omitsNoneBorderStrokesWithoutDroppingVisibleLayers() throws Exception {
       File file = File.createTempFile("none-border-strokes", ".svg");

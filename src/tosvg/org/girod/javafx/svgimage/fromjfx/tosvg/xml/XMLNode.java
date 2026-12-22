@@ -35,6 +35,7 @@ package org.girod.javafx.svgimage.fromjfx.tosvg.xml;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
@@ -489,15 +490,11 @@ public class XMLNode {
    }
 
    private String format(float f) {
-      String s = String.format("%.1f", f);
-      s = s.replace(",", ".");
-      return s;
+      return String.format(Locale.ROOT, "%.1f", f);
    }
 
    private String format(double f) {
-      String s = String.format("%.1f", f);
-      s = s.replace(",", ".");
-      return s;
+      return String.format(Locale.ROOT, "%.1f", f);
    }
 
    @Override

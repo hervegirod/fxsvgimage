@@ -380,13 +380,25 @@ public class RegionConverter extends AbstractSVGConverter {
 
    // Read radii directly to retain fractions without changing the wrappers' public int-returning API.
    private double getMeanHorizontalRadius(CornerRadii radii) {
-      return radii == null ? 0 : (radii.getBottomLeftHorizontalRadius() + radii.getBottomRightHorizontalRadius()
-         + radii.getTopLeftHorizontalRadius() + radii.getTopRightHorizontalRadius()) / 4d;
+      if (radii == null) {
+         return 0;
+      }
+      double width = region.getWidth();
+      return (radii.getBottomLeftHorizontalRadius() * (radii.isBottomLeftHorizontalRadiusAsPercentage() ? width : 1)
+         + radii.getBottomRightHorizontalRadius() * (radii.isBottomRightHorizontalRadiusAsPercentage() ? width : 1)
+         + radii.getTopLeftHorizontalRadius() * (radii.isTopLeftHorizontalRadiusAsPercentage() ? width : 1)
+         + radii.getTopRightHorizontalRadius() * (radii.isTopRightHorizontalRadiusAsPercentage() ? width : 1)) / 4d;
    }
 
    private double getMeanVerticalRadius(CornerRadii radii) {
-      return radii == null ? 0 : (radii.getBottomLeftVerticalRadius() + radii.getBottomRightVerticalRadius()
-         + radii.getTopLeftVerticalRadius() + radii.getTopRightVerticalRadius()) / 4d;
+      if (radii == null) {
+         return 0;
+      }
+      double height = region.getHeight();
+      return (radii.getBottomLeftVerticalRadius() * (radii.isBottomLeftVerticalRadiusAsPercentage() ? height : 1)
+         + radii.getBottomRightVerticalRadius() * (radii.isBottomRightVerticalRadiusAsPercentage() ? height : 1)
+         + radii.getTopLeftVerticalRadius() * (radii.isTopLeftVerticalRadiusAsPercentage() ? height : 1)
+         + radii.getTopRightVerticalRadius() * (radii.isTopRightVerticalRadiusAsPercentage() ? height : 1)) / 4d;
    }
 
    private void strokePath(XMLNode gNode, SVGPath path, BorderWrapper wrapper, Scale scale) {
