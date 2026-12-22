@@ -75,8 +75,10 @@ and JavaFX is neither bundled in the library jars nor added as a transitive runt
 The build defaults to OpenJFX 17.0.21, which supports JDK 11+ and selects native libraries for
 both x86_64 and ARM64 on macOS and Linux. Use `-Djavafx.version=<version>` to select another
 version compatible with your build JDK and platform. If your JDK already supplies JavaFX,
-`-Dskip.openjfx` disables the profile. The default OpenJFX version does not support Windows ARM64.
-On Windows ARM64, add `-Djavafx.platform=win` to compile, for example
+`-Dskip.openjfx` disables the profile. The Maven Central artifacts for OpenJFX 17.0.21 do not
+include Windows ARM64 native libraries. For native JavaFX execution on Windows ARM64, use a JDK
+that bundles JavaFX, such as Liberica Full 11, and build with `-Dskip.openjfx`.
+With a JDK that does not bundle JavaFX, add `-Djavafx.platform=win` to compile on Windows ARM64, for example
 `mvn install -DskipTests -Djavafx.platform=win`. This selects x64 JavaFX classes for compilation;
 the x64 native libraries cannot run JavaFX tests on a native ARM64 JDK.
 Tests that initialize JavaFX require a graphical environment.
