@@ -12,8 +12,10 @@
 - Fix SVG export applying the alpha of translucent fill and stroke colors twice; paints are now opaque rgb() values with a two-decimal opacity attribute
 - Fix the loader ignoring the stroke-opacity presentation attribute; it was only applied when set through a style
 - Fix SVG export of translucent gradient stops of disabled-aware linear gradients as invalid rgbs() colors
-- Known limitation: SVG region borders with different side styles, widths or paints are still approximated by a uniform border; borders visible on only some sides are not faithfully exported
-- Known limitation: SVG region backgrounds and borders with different corner radii are approximated by their mean horizontal and vertical radii
+- Fix SVG export of rectangular region borders with different side styles, widths or paints, including borders visible on only some sides
+- Fix SVG export of region backgrounds and borders with different corner radii, which were replaced by their mean radii
+- Fix SVG export of dashed and dotted rectangular region borders, which were exported as solid
+- Known limitation: borders of regions with a custom -fx-shape are still approximated by a single width and paint; gradient and image pattern border paints are not exported
 - The region inset and corner fixes above cover SVG export only; the AWT exporter retains its existing geometry behavior
 - Isolate parser configuration in tests, keep JavaFX alive between test windows, and use portable fixed converter fixtures and precise snapshot comparisons
 

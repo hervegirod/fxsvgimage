@@ -41,7 +41,8 @@ import javafx.scene.paint.Paint;
  * Wraps the definition for a JavaFX Border around a Region.
  *
  * <h2>Limitations</h2>
- * For the moment we only support Borders with Paint, and with only one Paint and width for all the Region.
+ * For the moment we only support Borders with Paint, and with only one Paint and width for all the Region. This wrapper is
+ * only used for Regions with a custom shape; the strokes of rectangular Regions are converted side by side.
  *
  * @since 1.8
  */
