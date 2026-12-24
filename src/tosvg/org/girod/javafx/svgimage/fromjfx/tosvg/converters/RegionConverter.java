@@ -37,14 +37,17 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.scene.Parent;
 import javafx.scene.image.Image;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.Border;
+import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.ImagePattern;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.SVGPath;
+import javafx.scene.shape.StrokeType;
 import javafx.scene.transform.Scale;
 import org.girod.javafx.svgimage.fromjfx.css.StyleConverter;
 import org.girod.javafx.svgimage.fromjfx.css.StyleResult;
@@ -233,16 +236,12 @@ public class RegionConverter extends AbstractSVGConverter {
             if (wrapper.getPaint() == null) {
                continue;
             }
-            int width = (int) wrapper.getWidth();
-            int height = (int) wrapper.getHeight();
+            double width = wrapper.getWidth();
+            double height = wrapper.getHeight();
             if (width > 0 && height > 0) {
                if (path == null) {
-                  double x = 0;
-                  double y = 0;
-                  if (wrapper.isTexture()) {
-                     x = wrapper.getX();
-                     y = wrapper.getY();
-                  }
+                  double x = wrapper.getX();
+                  double y = wrapper.getY();
                   fillRect(node, wrapper, x, y, width, height);
                } else if (isScaled) {
                   Scale scale = getScale(path, width, height);
@@ -282,18 +281,19 @@ public class RegionConverter extends AbstractSVGConverter {
    }
 
    private void fillRect(XMLNode gNode, BackgroundWrapper wrapper, double x, double y, double width, double height) {
-      double arcWidth = wrapper.getMeanRadiiWidth();
-      double arcHeight = wrapper.getMeanRadiiHeight();
+      double[] radii = getMeanRadii(wrapper.getRadii(), width, height);
+      double radiusX = radii[0];
+      double radiusY = radii[1];
       XMLNode node = new XMLNode("rect");
       node.addAttribute("width", width);
       node.addAttribute("height", height);
       node.addAttribute("x", x);
       node.addAttribute("y", y);
-      if (arcWidth != 0) {
-         node.addAttribute("rx", arcWidth / 2);
+      if (radiusX != 0) {
+         node.addAttribute("rx", radiusX);
       }
-      if (arcHeight != 0) {
-         node.addAttribute("ry", arcHeight / 2);
+      if (radiusY != 0) {
+         node.addAttribute("ry", radiusY);
       }
       StringBuilder buf = new StringBuilder();
       Paint paint = wrapper.getPaint();
@@ -323,13 +323,16 @@ public class RegionConverter extends AbstractSVGConverter {
             if (wrapper.getPaint() == null) {
                continue;
             }
-            int width = (int) region.getWidth();
-            int height = (int) region.getHeight();
+            double width = region.getWidth();
+            double height = region.getHeight();
             if (width > 0 && height > 0) {
                if (path == null) {
-                  double x = 0;
-                  double y = 0;
-                  strokeRect(node, wrapper, x, y, width, height);
+                  Insets insets = wrapper.getInsets();
+                  width -= insets.getLeft() + insets.getRight();
+                  height -= insets.getTop() + insets.getBottom();
+                  if (width > 0 && height > 0) {
+                     strokeRect(node, wrapper, insets.getLeft(), insets.getTop(), width, height);
+                  }
                } else if (isScaled) {
                   Scale scale = getScale(path, width, height);
                   strokePath(node, path, wrapper, scale);
@@ -342,22 +345,44 @@ public class RegionConverter extends AbstractSVGConverter {
    }
 
    private void strokeRect(XMLNode gNode, BorderWrapper wrapper, double x, double y, double width, double height) {
-      double arcWidth = wrapper.getMeanRadiiWidth();
-      double arcHeight = wrapper.getMeanRadiiHeight();
-      XMLNode node = new XMLNode("rect");
-      node.addAttribute("width", width);
-      node.addAttribute("height", height);
-      node.addAttribute("x", x);
-      node.addAttribute("y", y);
-      if (arcWidth != 0) {
-         node.addAttribute("rx", arcWidth / 2);
+      double[] radii = getMeanRadii(wrapper.getRadii(), width, height);
+      StrokeType type = wrapper.getStrokeStyle() == null ? StrokeType.INSIDE : wrapper.getStrokeStyle().getType();
+      double offset = type == StrokeType.INSIDE ? wrapper.getWidth() / 2
+         : type == StrokeType.OUTSIDE ? -wrapper.getWidth() / 2 : 0;
+      x += offset;
+      y += offset;
+      width -= 2 * offset;
+      height -= 2 * offset;
+      if (width <= 0 || height <= 0) {
+         return;
       }
-      if (arcHeight != 0) {
-         node.addAttribute("ry", arcHeight / 2);
+      double radiusX = radii[0];
+      double radiusY = radii[1];
+      boolean uniform = wrapper.getRadii() != null && wrapper.getRadii().isUniform();
+      XMLNode node;
+      if (uniform && !isUniformForJavaFx(radiusX, radiusY)) {
+         node = new XMLNode("path");
+         node.addAttribute("d", getEllipticalCornersPath(x, y, width, height, radiusX, radiusY));
+      } else {
+         // JavaFX renders uniform border corners as circles, capped to the centerline rectangle.
+         if (uniform) {
+            radiusX = Math.min(radiusX, Math.min(width, height) / 2);
+            radiusY = radiusX;
+         }
+         node = new XMLNode("rect");
+         node.addAttribute("width", width);
+         node.addAttribute("height", height);
+         node.addAttribute("x", x);
+         node.addAttribute("y", y);
+         if (wrapper.hasRadii()) {
+            node.addAttribute("rx", radiusX);
+            node.addAttribute("ry", radiusY);
+         }
       }
       StringBuilder buf = new StringBuilder();
       Paint paint = wrapper.getPaint();
       addStroke(paint, buf);
+      buf.append("stroke-width:").append(wrapper.getWidth()).append(";");
       buf.append("fill:none;");
       setStrokeOpacity(paint, node);
       String style = buf.toString();
@@ -367,12 +392,64 @@ public class RegionConverter extends AbstractSVGConverter {
       gNode.addChild(node);
    }
 
+   // JavaFX decides how to stroke a border from the resolved radii. Before JavaFX 23, four identical corners are
+   // uniform; since JavaFX 23 their horizontal and vertical radii must also be equal. Ask the running version.
+   private static boolean isUniformForJavaFx(double radiusX, double radiusY) {
+      return new CornerRadii(radiusX, radiusY, radiusY, radiusX, radiusX, radiusY, radiusY, radiusX,
+         false, false, false, false, false, false, false, false).isUniform();
+   }
+
+   // The path JavaFX strokes for non uniform radii. It does not reduce the radii to fit the centerline rectangle.
+   private static String getEllipticalCornersPath(double x, double y, double width, double height,
+      double radiusX, double radiusY) {
+      double right = x + width;
+      double bottom = y + height;
+      String arc = String.format(java.util.Locale.ROOT, "A%.1f,%.1f 0 0 1", radiusX, radiusY);
+      return String.format(java.util.Locale.ROOT,
+         "M%.1f,%.1f %s %.1f,%.1f L%.1f,%.1f %s %.1f,%.1f L%.1f,%.1f %s %.1f,%.1f L%.1f,%.1f %s %.1f,%.1f Z",
+         x, y + radiusY, arc, x + radiusX, y,
+         right - radiusX, y, arc, right, y + radiusY,
+         right, bottom - radiusY, arc, right - radiusX, bottom,
+         x + radiusX, bottom, arc, x, bottom - radiusY);
+   }
+
+   // Resolve percentages and apply the CSS overlap factor before averaging corners for SVG's single rx/ry pair.
+   private double[] getMeanRadii(CornerRadii radii, double width, double height) {
+      if (radii == null) {
+         return new double[]{0, 0};
+      }
+      // Clockwise from the top left.
+      double[] horizontal = {
+         radii.getTopLeftHorizontalRadius() * (radii.isTopLeftHorizontalRadiusAsPercentage() ? width : 1),
+         radii.getTopRightHorizontalRadius() * (radii.isTopRightHorizontalRadiusAsPercentage() ? width : 1),
+         radii.getBottomRightHorizontalRadius() * (radii.isBottomRightHorizontalRadiusAsPercentage() ? width : 1),
+         radii.getBottomLeftHorizontalRadius() * (radii.isBottomLeftHorizontalRadiusAsPercentage() ? width : 1)
+      };
+      double[] vertical = {
+         radii.getTopLeftVerticalRadius() * (radii.isTopLeftVerticalRadiusAsPercentage() ? height : 1),
+         radii.getTopRightVerticalRadius() * (radii.isTopRightVerticalRadiusAsPercentage() ? height : 1),
+         radii.getBottomRightVerticalRadius() * (radii.isBottomRightVerticalRadiusAsPercentage() ? height : 1),
+         radii.getBottomLeftVerticalRadius() * (radii.isBottomLeftVerticalRadiusAsPercentage() ? height : 1)
+      };
+      double[] sums = {horizontal[0] + horizontal[1], horizontal[3] + horizontal[2],
+         vertical[0] + vertical[3], vertical[1] + vertical[2]};
+      double factor = 1;
+      for (int i = 0; i < sums.length; i++) {
+         if (sums[i] > 0) {
+            factor = Math.min(factor, (i < 2 ? width : height) / sums[i]);
+         }
+      }
+      return new double[]{(horizontal[0] + horizontal[1] + horizontal[2] + horizontal[3]) * factor / 4,
+         (vertical[0] + vertical[1] + vertical[2] + vertical[3]) * factor / 4};
+   }
+
    private void strokePath(XMLNode gNode, SVGPath path, BorderWrapper wrapper, Scale scale) {
       XMLNode node = new XMLNode("path");
       node.addAttribute("d", path.getContent());
       StringBuilder buf = new StringBuilder();
       Paint paint = wrapper.getPaint();
       addStroke(paint, buf);
+      buf.append("stroke-width:").append(wrapper.getWidth()).append(";");
       setStrokeOpacity(paint, node);
       String style = buf.toString();
       if (!style.isEmpty()) {

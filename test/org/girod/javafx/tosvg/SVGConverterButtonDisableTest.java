@@ -34,8 +34,6 @@ package org.girod.javafx.tosvg;
 
 import java.io.File;
 import java.net.URL;
-import javafx.scene.Node;
-import javafx.scene.control.Button;
 import org.junit.After;
 import org.junit.AfterClass;
 import static org.junit.Assert.assertTrue;
@@ -85,13 +83,9 @@ public class SVGConverterButtonDisableTest {
       file.delete();
    }
 
-   public static class ButtonConverterUtils extends AbstractSVGConverterUtils {
-      @Override
-      protected Node getContent() {
-         Button button = new Button("Hello World!");
-         button.setDisable(true);
-         return button;
+   public static class ButtonConverterUtils extends FixedButtonFixture {
+      public ButtonConverterUtils() {
+         super(true);
       }
-
    }
 }

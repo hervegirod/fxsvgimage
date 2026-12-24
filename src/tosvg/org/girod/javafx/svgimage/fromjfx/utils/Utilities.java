@@ -338,8 +338,8 @@ public class Utilities implements CSSProperties {
             Insets insets = fill.getInsets();
             double x = insets.getLeft();
             double y = insets.getTop();
-            double width = region.getWidth() - insets.getRight();
-            double height = region.getHeight() - insets.getBottom();
+            double width = region.getWidth() - insets.getLeft() - insets.getRight();
+            double height = region.getHeight() - insets.getTop() - insets.getBottom();
             if (width > 0 && height > 0) {
                if (paint != null) {
                   BackgroundWrapper wrapper = new BackgroundWrapper(paint);
@@ -369,6 +369,10 @@ public class Utilities implements CSSProperties {
          Iterator<BorderStroke> it = strokes.iterator();
          while (it.hasNext()) {
             BorderStroke stroke = it.next();
+            if (stroke.getTopStyle() == BorderStrokeStyle.NONE && stroke.getRightStyle() == BorderStrokeStyle.NONE
+               && stroke.getBottomStyle() == BorderStrokeStyle.NONE && stroke.getLeftStyle() == BorderStrokeStyle.NONE) {
+               continue;
+            }
             CornerRadii radii = stroke.getRadii();
             BorderWidths widths = stroke.getWidths();
 
@@ -386,10 +390,10 @@ public class Utilities implements CSSProperties {
                }
                if (paint != null) {
                   BorderWrapper wrapper = new BorderWrapper(paint, width);
+                  wrapper.setInsets(stroke.getInsets());
                   BorderStrokeStyle strokeStyle = mergeBorderStyles(stroke);
-                  if (strokeStyle != null) {
-                     wrapper.setStrokeStyle(strokeStyle);
-                  }
+                  // Solid strokes also carry alignment information.
+                  wrapper.setStrokeStyle(strokeStyle == null ? stroke.getTopStyle() : strokeStyle);
                   if (radii != null) {
                      wrapper.setRadii(radii);
                   }
