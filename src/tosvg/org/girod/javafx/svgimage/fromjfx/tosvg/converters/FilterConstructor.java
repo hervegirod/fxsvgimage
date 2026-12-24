@@ -143,7 +143,19 @@ public class FilterConstructor {
       lightingNode.addAttribute("surfaceScale", lighting.getSurfaceScale());
       String colorS = Utilities.convertColor(lighting.getLight().getColor());
       Light light = lighting.getLight();
-      if (light instanceof Light.Point) {
+      // Light.Spot extends Light.Point, so it must be tested first
+      if (light instanceof Light.Spot) {
+         XMLNode spotLightNode = new XMLNode("feSpotLight");
+         lightingNode.addChild(spotLightNode);
+         Light.Spot spotLight = (Light.Spot) light;
+         spotLightNode.addAttribute("x", (int) spotLight.getX());
+         spotLightNode.addAttribute("y", (int) spotLight.getY());
+         spotLightNode.addAttribute("z", (int) spotLight.getZ());
+         spotLightNode.addAttribute("pointsAtX", (int) spotLight.getPointsAtX());
+         spotLightNode.addAttribute("pointsAtY", (int) spotLight.getPointsAtY());
+         spotLightNode.addAttribute("pointsAtZ", (int) spotLight.getPointsAtZ());
+         spotLightNode.addAttribute("specularExponent", (int) spotLight.getSpecularExponent());
+      } else if (light instanceof Light.Point) {
          XMLNode pointLightNode = new XMLNode("fePointLight");
          lightingNode.addChild(pointLightNode);
          Light.Point pointLight = (Light.Point) light;
@@ -158,17 +170,6 @@ public class FilterConstructor {
          int elevation = (int) distantLight.getElevation();
          distantLightNode.addAttribute("azimuth", azimuth);
          distantLightNode.addAttribute("elevation", elevation);
-      } else if (light instanceof Light.Spot) {
-         XMLNode spotLightNode = new XMLNode("feSpotLight");
-         lightingNode.addChild(spotLightNode);
-         Light.Spot spotLight = (Light.Spot) light;
-         spotLightNode.addAttribute("x", (int) spotLight.getX());
-         spotLightNode.addAttribute("y", (int) spotLight.getY());
-         spotLightNode.addAttribute("z", (int) spotLight.getZ());
-         spotLightNode.addAttribute("pointsAtX", (int) spotLight.getPointsAtX());
-         spotLightNode.addAttribute("pointsAtY", (int) spotLight.getPointsAtY());
-         spotLightNode.addAttribute("pointsAtY", (int) spotLight.getPointsAtZ());
-         spotLightNode.addAttribute("specularExponent", (int) spotLight.getSpecularExponent());
       }
       lightingNode.addAttribute("lighting-color", colorS);
       return lightingNode;

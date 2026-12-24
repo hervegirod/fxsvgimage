@@ -32,14 +32,12 @@ the project website at the project page on https://github.com/hervegirod/fxsvgim
  */
 package org.girod.javafx.svgimage.fromjfx.tosvg.converters;
 
-import java.net.URL;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Parent;
-import javafx.scene.image.Image;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.Border;
 import javafx.scene.layout.BorderStroke;
@@ -48,7 +46,6 @@ import javafx.scene.layout.BorderWidths;
 import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
-import javafx.scene.paint.ImagePattern;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.SVGPath;
 import javafx.scene.shape.StrokeLineCap;
@@ -175,28 +172,6 @@ public class RegionConverter extends AbstractSVGConverter {
    }
 
    /**
-    * Return the Background Paint of the Region. Correspond to the "-fx-background-color" and "-fx-background-image" CSS properties.
-    *
-    * @return the Background Paint of the Region
-    * @see org.jfxconverter.utils.CSSProperties#BACKGROUND_COLOR
-    * @see org.jfxconverter.utils.CSSProperties#BACKGROUND_IMAGE
-    */
-   private Paint getBackground() {
-      if (allProperties.containsKey(BACKGROUND_COLOR)) {
-         Paint paint = (javafx.scene.paint.Paint) allProperties.get(BACKGROUND_COLOR);
-         return paint;
-      }
-      if (allProperties.containsKey(BACKGROUND_IMAGE)) {
-         URL url = (URL) allProperties.get(BACKGROUND_IMAGE);
-         Image image = new Image(url.toExternalForm());
-         ImagePattern pattern = new ImagePattern(image);
-         return pattern;
-      } else {
-         return null;
-      }
-   }
-
-   /**
     * Convert the Region.
     *
     * @param isDisabled true if the element is disabled
@@ -254,11 +229,6 @@ public class RegionConverter extends AbstractSVGConverter {
                }
             }
          }
-      }
-
-      Paint paint = getBackground();
-      if (paint != null) {
-         fillRect(node, null, region.getLayoutX(), region.getLayoutY(), region.getPrefWidth(), region.getPrefHeight());
       }
    }
 
