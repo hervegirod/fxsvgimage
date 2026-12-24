@@ -50,12 +50,23 @@ public class Java8CompatibilityTest {
                   new SVGConverter(parameters).convert(region, file);
                   // Software pipelines differ at 2–4 capsule-edge pixels (at most 39/255 per channel).
                   assertRegionRoundTripPixels(region, file, 4, 40);
-                  assertRoundTripRejectsWrongBorderRadius(region, file);
+                  if (ellipticalCornersAreStroked()) {
+                     assertRoundTripRejectsCircularCorners(region, file);
+                  } else {
+                     assertRoundTripRejectsWrongBorderRadius(region, file);
+                  }
                } catch (Exception ex) {
                   throw new RuntimeException(ex);
                }
             });
             Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file);
+            if (ellipticalCornersAreStroked()) {
+               assertEquals(0, document.getElementsByTagName("rect").getLength());
+               Element path = (Element) document.getElementsByTagName("path").item(0);
+               String start = percentage == 0.25 ? "M17.0,24.5 A17.5,7.5 " : "M17.0,32.0 A35.0,15.0 ";
+               assertTrue(path.getAttribute("d"), path.getAttribute("d").startsWith(start));
+               continue;
+            }
             assertEquals(1, document.getElementsByTagName("rect").getLength());
             Element border = (Element) document.getElementsByTagName("rect").item(0);
             assertEquals("17.0", border.getAttribute("x"));
@@ -165,6 +176,31 @@ public class Java8CompatibilityTest {
          java.nio.file.Files.write(file.toPath(), original);
       }
       assertNotNull("The rendering check must reject an incorrect border radius", failure);
+   }
+
+   // JavaFX 23 and later stroke uniform corners whose radii differ as ellipses, earlier versions as circles.
+   private static boolean ellipticalCornersAreStroked() {
+      return !new CornerRadii(2, 1, 1, 2, 2, 1, 1, 2, false, false, false, false, false, false, false, false).isUniform();
+   }
+
+   private static void assertRoundTripRejectsCircularCorners(Region region, File file) throws Exception {
+      byte[] original = java.nio.file.Files.readAllBytes(file.toPath());
+      String xml = new String(original, java.nio.charset.StandardCharsets.UTF_8);
+      String wrong = xml.replaceFirst("<path d=\"[^\"]*\"",
+         "<rect x=\"17.0\" y=\"17.0\" width=\"66.0\" height=\"26.0\" rx=\"13.0\" ry=\"13.0\"");
+      assertNotEquals("The negative control must change the border corners", xml, wrong);
+      AssertionError failure = null;
+      try {
+         java.nio.file.Files.write(file.toPath(), wrong.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+         try {
+            assertRegionRoundTripPixels(region, file, 4, 40);
+         } catch (AssertionError expected) {
+            failure = expected;
+         }
+      } finally {
+         java.nio.file.Files.write(file.toPath(), original);
+      }
+      assertNotNull("The rendering check must reject circular corners", failure);
    }
 
    private static void assertRegionRoundTripPixels(Region region, File file, int maximumDifferentPixels,
@@ -294,13 +330,19 @@ public class Java8CompatibilityTest {
             }
          });
          Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file);
-         assertEquals(2, document.getElementsByTagName("rect").getLength());
          Element background = (Element) document.getElementsByTagName("rect").item(0);
-         Element border = (Element) document.getElementsByTagName("rect").item(1);
          assertEquals("50.0", background.getAttribute("rx"));
          assertEquals("30.0", background.getAttribute("ry"));
-         assertEquals("29.0", border.getAttribute("rx"));
-         assertEquals("29.0", border.getAttribute("ry"));
+         if (ellipticalCornersAreStroked()) {
+            assertEquals(1, document.getElementsByTagName("rect").getLength());
+            Element border = (Element) document.getElementsByTagName("path").item(0);
+            assertTrue(border.getAttribute("d"), border.getAttribute("d").startsWith("M1.0,31.0 A50.0,30.0 "));
+         } else {
+            assertEquals(2, document.getElementsByTagName("rect").getLength());
+            Element border = (Element) document.getElementsByTagName("rect").item(1);
+            assertEquals("29.0", border.getAttribute("rx"));
+            assertEquals("29.0", border.getAttribute("ry"));
+         }
       } finally {
          file.delete();
       }

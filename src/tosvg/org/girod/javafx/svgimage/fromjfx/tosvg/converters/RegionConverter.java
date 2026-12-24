@@ -45,6 +45,7 @@ import javafx.scene.layout.Border;
 import javafx.scene.layout.BorderStroke;
 import javafx.scene.layout.BorderStrokeStyle;
 import javafx.scene.layout.BorderWidths;
+import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.ImagePattern;
@@ -435,20 +436,17 @@ public class RegionConverter extends AbstractSVGConverter {
    private void strokeOutline(XMLNode gNode, RegionOutline outline, Paint paint, BorderStrokeStyle style, double strokeWidth,
       double x, double y, double width, double height) {
       XMLNode node;
-      if (outline.isUniform()) {
-         double radiusX = outline.getHorizontalRadius();
-         double radiusY = outline.getVerticalRadius();
+      if (outline.isUniform() && isUniformForJavaFx(outline.getHorizontalRadius(), outline.getVerticalRadius())) {
          // JavaFX renders uniform border corners as circles, capped to the centerline rectangle.
-         radiusX = Math.min(radiusX, Math.min(width, height) / 2);
-         radiusY = radiusX;
+         double radius = Math.min(outline.getHorizontalRadius(), Math.min(width, height) / 2);
          node = new XMLNode("rect");
          node.addAttribute("width", width);
          node.addAttribute("height", height);
          node.addAttribute("x", x);
          node.addAttribute("y", y);
-         if (radiusX != 0) {
-            node.addAttribute("rx", radiusX);
-            node.addAttribute("ry", radiusY);
+         if (radius != 0) {
+            node.addAttribute("rx", radius);
+            node.addAttribute("ry", radius);
          }
       } else {
          node = new XMLNode("path");
@@ -458,6 +456,13 @@ public class RegionConverter extends AbstractSVGConverter {
       double length = diameter * Math.PI + 2 * (width - diameter) + 2 * (height - diameter);
       addStrokeStyle(node, paint, style, strokeWidth, length);
       gNode.addChild(node);
+   }
+
+   // JavaFX decides how to stroke a border from the resolved radii. Before JavaFX 23, four identical corners are
+   // uniform; since JavaFX 23 their horizontal and vertical radii must also be equal. Ask the running version.
+   private static boolean isUniformForJavaFx(double radiusX, double radiusY) {
+      return new CornerRadii(radiusX, radiusY, radiusY, radiusX, radiusX, radiusY, radiusY, radiusX,
+         false, false, false, false, false, false, false, false).isUniform();
    }
 
    private void addStrokeStyle(XMLNode node, Paint paint, BorderStrokeStyle style, double strokeWidth, double length) {

@@ -44,6 +44,19 @@ public class SVGConverterRegionSidesTest {
       assertMatches(() -> region(null, new BorderStroke(Color.BLACK, BorderStrokeStyle.SOLID, MIXED, new BorderWidths(4))));
    }
 
+   // Percentage radii on a non square Region, which JavaFX 23 and later do not stroke as circles
+   @Test
+   public void percentageRadiiMatchJavaFx() throws Exception {
+      for (double percentage : new double[]{0.25, 0.5}) {
+         CornerRadii radii = new CornerRadii(percentage, true);
+         assertMatches(() -> region(null, new BorderStroke(Color.BLACK, BorderStrokeStyle.SOLID, radii, new BorderWidths(4),
+            new Insets(8))));
+         assertMatches(() -> region(null, new BorderStroke(Color.BLACK, BorderStrokeStyle.DASHED, radii, new BorderWidths(3))));
+         assertMatches(() -> region(new BackgroundFill(Color.GREEN, radii, new Insets(8)), null));
+         assertMatches(() -> region(null, sides(radii, new BorderWidths(4), BorderStrokeStyle.SOLID)));
+      }
+   }
+
    @Test
    public void differentSidesWithSquareCornersMatchJavaFx() throws Exception {
       assertMatches(() -> region(null, sides(CornerRadii.EMPTY, new BorderWidths(2, 4, 8, 12), BorderStrokeStyle.SOLID)));
