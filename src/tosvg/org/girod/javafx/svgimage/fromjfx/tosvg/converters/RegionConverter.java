@@ -358,19 +358,26 @@ public class RegionConverter extends AbstractSVGConverter {
       }
       double radiusX = radii[0];
       double radiusY = radii[1];
-      // JavaFX renders uniform border corners as circles, capped to the centerline rectangle.
-      if (wrapper.getRadii() != null && wrapper.getRadii().isUniform()) {
-         radiusX = Math.min(radiusX, Math.min(width, height) / 2);
-         radiusY = radiusX;
-      }
-      XMLNode node = new XMLNode("rect");
-      node.addAttribute("width", width);
-      node.addAttribute("height", height);
-      node.addAttribute("x", x);
-      node.addAttribute("y", y);
-      if (wrapper.hasRadii()) {
-         node.addAttribute("rx", radiusX);
-         node.addAttribute("ry", radiusY);
+      boolean uniform = wrapper.getRadii() != null && wrapper.getRadii().isUniform();
+      XMLNode node;
+      if (uniform && !isUniformForJavaFx(radiusX, radiusY)) {
+         node = new XMLNode("path");
+         node.addAttribute("d", getEllipticalCornersPath(x, y, width, height, radiusX, radiusY));
+      } else {
+         // JavaFX renders uniform border corners as circles, capped to the centerline rectangle.
+         if (uniform) {
+            radiusX = Math.min(radiusX, Math.min(width, height) / 2);
+            radiusY = radiusX;
+         }
+         node = new XMLNode("rect");
+         node.addAttribute("width", width);
+         node.addAttribute("height", height);
+         node.addAttribute("x", x);
+         node.addAttribute("y", y);
+         if (wrapper.hasRadii()) {
+            node.addAttribute("rx", radiusX);
+            node.addAttribute("ry", radiusY);
+         }
       }
       StringBuilder buf = new StringBuilder();
       Paint paint = wrapper.getPaint();
@@ -383,6 +390,27 @@ public class RegionConverter extends AbstractSVGConverter {
          node.addAttribute("style", style);
       }
       gNode.addChild(node);
+   }
+
+   // JavaFX decides how to stroke a border from the resolved radii. Before JavaFX 23, four identical corners are
+   // uniform; since JavaFX 23 their horizontal and vertical radii must also be equal. Ask the running version.
+   private static boolean isUniformForJavaFx(double radiusX, double radiusY) {
+      return new CornerRadii(radiusX, radiusY, radiusY, radiusX, radiusX, radiusY, radiusY, radiusX,
+         false, false, false, false, false, false, false, false).isUniform();
+   }
+
+   // The path JavaFX strokes for non uniform radii. It does not reduce the radii to fit the centerline rectangle.
+   private static String getEllipticalCornersPath(double x, double y, double width, double height,
+      double radiusX, double radiusY) {
+      double right = x + width;
+      double bottom = y + height;
+      String arc = String.format(java.util.Locale.ROOT, "A%.1f,%.1f 0 0 1", radiusX, radiusY);
+      return String.format(java.util.Locale.ROOT,
+         "M%.1f,%.1f %s %.1f,%.1f L%.1f,%.1f %s %.1f,%.1f L%.1f,%.1f %s %.1f,%.1f L%.1f,%.1f %s %.1f,%.1f Z",
+         x, y + radiusY, arc, x + radiusX, y,
+         right - radiusX, y, arc, right, y + radiusY,
+         right, bottom - radiusY, arc, right - radiusX, bottom,
+         x + radiusX, bottom, arc, x, bottom - radiusY);
    }
 
    // Resolve percentages and apply the CSS overlap factor before averaging corners for SVG's single rx/ry pair.

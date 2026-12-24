@@ -7,7 +7,7 @@
 - Fix SVG export of rectangular region backgrounds to honor all four insets, fractional dimensions and fractional uniform corner radii, resolving percentage radii against each fill's inset rectangle
 - Fix rectangular SVG region borders to preserve stroke widths, fractional sizes and insets, with inside/outside/centered alignment and fractional corner radii; omit strokes with all four side styles set to NONE
 - Scale overlapping region corner radii with a shared CSS factor for SVG backgrounds and borders
-- Preserve border radii when positioning strokes; resolve percentage border radii against the inset rectangle and match JavaFX's circular uniform-border radius clamping
+- Preserve border radii when positioning strokes; resolve percentage border radii against the inset rectangle and match JavaFX's uniform-border corners: circles with clamped radii, or ellipses for non circular radii on JavaFX 23 and later
 - Format numeric XML attributes with locale-independent ASCII digits and decimal points; SVG coordinates and radii retain the existing precision of one decimal place
 - Known limitation: SVG region borders with different side styles, widths or paints are still approximated by a uniform border; borders visible on only some sides are not faithfully exported
 - Known limitation: SVG region backgrounds and borders with different corner radii are approximated by their mean horizontal and vertical radii
