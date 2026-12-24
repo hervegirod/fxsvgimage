@@ -9,6 +9,9 @@
 - Scale overlapping region corner radii with a shared CSS factor for SVG backgrounds and borders
 - Preserve border radii when positioning strokes; resolve percentage border radii against the inset rectangle and match JavaFX's circular uniform-border radius clamping
 - Format numeric XML attributes with locale-independent ASCII digits and decimal points; SVG coordinates and radii retain the existing precision of one decimal place
+- Fix SVG export applying the alpha of translucent fill and stroke colors twice; paints are now opaque rgb() values with a two-decimal opacity attribute
+- Fix the loader ignoring the stroke-opacity presentation attribute; it was only applied when set through a style
+- Fix SVG export of translucent gradient stops of disabled-aware linear gradients as invalid rgbs() colors
 - Known limitation: SVG region borders with different side styles, widths or paints are still approximated by a uniform border; borders visible on only some sides are not faithfully exported
 - Known limitation: SVG region backgrounds and borders with different corner radii are approximated by their mean horizontal and vertical radii
 - The region inset and corner fixes above cover SVG export only; the AWT exporter retains its existing geometry behavior

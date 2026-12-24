@@ -848,7 +848,7 @@ public class ParserUtils implements SVGTags {
    }
 
    /**
-    * Apply opacity and fill opacity attributes to a node.
+    * Apply opacity, fill opacity and stroke opacity attributes to a node.
     *
     * @param node the JavaFX node
     * @param elementNode the element node
@@ -868,6 +868,13 @@ public class ParserUtils implements SVGTags {
             double fillOpacity = ParserUtils.parseOpacity(fillOpacityS);
             if (fillOpacity >= 0) {
                ParserUtils.setFillOpacity(node, fillOpacity);
+            }
+         }
+         if (xmlNode.hasAttribute(STROKE_OPACITY) && node instanceof Shape) {
+            String strokeOpacityS = xmlNode.getAttributeValue(STROKE_OPACITY);
+            double strokeOpacity = ParserUtils.parseOpacity(strokeOpacityS);
+            if (strokeOpacity >= 0) {
+               ParserUtils.setStrokeOpacity(node, strokeOpacity);
             }
          }
       }

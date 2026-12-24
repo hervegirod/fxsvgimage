@@ -406,7 +406,7 @@ public abstract class AbstractSVGConverter implements CSSProperties, NodeSVGConv
    protected void addStroke(Paint paint, StringBuilder buf) {
       if (paint instanceof Color) {
          Color color = (Color) paint;
-         String colS = Utilities.convertColor(color);
+         String colS = Utilities.convertOpaqueColor(color);
          buf.append("stroke:").append(colS).append(";");
       } else {
          buf.append("stroke:none;");
@@ -425,7 +425,7 @@ public abstract class AbstractSVGConverter implements CSSProperties, NodeSVGConv
    protected void addFill(XMLNode node, double dstWidth, double dstHeight, Paint paint, StringBuilder buf) {
       if (paint instanceof Color) {
          Color color = (Color) paint;
-         String colS = Utilities.convertColor(color);
+         String colS = Utilities.convertOpaqueColor(color);
          node.addAttribute("fill", colS);
       } else if (paint instanceof LinearGradient) {
          delegate.applyFillGradient(node, (LinearGradient) paint);
@@ -458,7 +458,7 @@ public abstract class AbstractSVGConverter implements CSSProperties, NodeSVGConv
       if (paint instanceof Color) {
          Color color = (Color) paint;
          if (color.getOpacity() != 1) {
-            node.addAttribute("stroke-opacity", color.getOpacity());
+            node.addAttribute("stroke-opacity", Utilities.formatOpacity(color));
          }
       }
    }
@@ -473,7 +473,7 @@ public abstract class AbstractSVGConverter implements CSSProperties, NodeSVGConv
       if (paint instanceof Color) {
          Color color = (Color) paint;
          if (color.getOpacity() != 1) {
-            node.addAttribute("fill-opacity", color.getOpacity());
+            node.addAttribute("fill-opacity", Utilities.formatOpacity(color));
          }
       }
    }
