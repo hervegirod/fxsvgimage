@@ -148,20 +148,20 @@ public class FilterConstructor {
          XMLNode spotLightNode = new XMLNode("feSpotLight");
          lightingNode.addChild(spotLightNode);
          Light.Spot spotLight = (Light.Spot) light;
-         spotLightNode.addAttribute("x", (int) spotLight.getX());
-         spotLightNode.addAttribute("y", (int) spotLight.getY());
-         spotLightNode.addAttribute("z", (int) spotLight.getZ());
-         spotLightNode.addAttribute("pointsAtX", (int) spotLight.getPointsAtX());
-         spotLightNode.addAttribute("pointsAtY", (int) spotLight.getPointsAtY());
-         spotLightNode.addAttribute("pointsAtZ", (int) spotLight.getPointsAtZ());
-         spotLightNode.addAttribute("specularExponent", (int) spotLight.getSpecularExponent());
+         spotLightNode.addAttribute("x", spotLight.getX());
+         spotLightNode.addAttribute("y", spotLight.getY());
+         spotLightNode.addAttribute("z", spotLight.getZ());
+         spotLightNode.addAttribute("pointsAtX", spotLight.getPointsAtX());
+         spotLightNode.addAttribute("pointsAtY", spotLight.getPointsAtY());
+         spotLightNode.addAttribute("pointsAtZ", spotLight.getPointsAtZ());
+         spotLightNode.addAttribute("specularExponent", spotLight.getSpecularExponent());
       } else if (light instanceof Light.Point) {
          XMLNode pointLightNode = new XMLNode("fePointLight");
          lightingNode.addChild(pointLightNode);
          Light.Point pointLight = (Light.Point) light;
-         pointLightNode.addAttribute("x", (int) pointLight.getX());
-         pointLightNode.addAttribute("y", (int) pointLight.getY());
-         pointLightNode.addAttribute("z", (int) pointLight.getZ());
+         pointLightNode.addAttribute("x", pointLight.getX());
+         pointLightNode.addAttribute("y", pointLight.getY());
+         pointLightNode.addAttribute("z", pointLight.getZ());
       } else if (light instanceof Light.Distant) {
          XMLNode distantLightNode = new XMLNode("feDistantLight");
          lightingNode.addChild(distantLightNode);

@@ -1101,7 +1101,7 @@ public class SVGShapeBuilder implements SVGTags {
                double pointAtX = child.getLengthValue(POINT_AT_X, true, viewport);
                double pointAtY = child.getLengthValue(POINT_AT_Y, false, viewport);
                double pointAtZ = child.getLengthValue(POINT_AT_Z, true, viewport);
-               Light.Spot light = new Light.Spot(x, y, z, specularExponent, col);
+               Light.Spot light = new Light.Spot(x, y, z, child.getDoubleValue(SPECULAR_EXPONENT, 1d), col);
                light.setPointsAtX(pointAtX);
                light.setPointsAtY(pointAtY);
                light.setPointsAtZ(pointAtZ);
@@ -1167,7 +1167,6 @@ public class SVGShapeBuilder implements SVGTags {
             }
             case FE_SPOT_LIGHT: {
                double diffuseConstant = node.getDoubleValue(DIFFUSE_CONSTANT, 0.3d);
-               double specularExponent = node.getDoubleValue(SPECULAR_EXPONENT, 20d);
                Color col = null;
                if (NativeInheritance.hasAttribute(node, LIGHTING_COLOR)) {
                   String colorS = NativeInheritance.getAttributeValue(node, LIGHTING_COLOR);
@@ -1179,7 +1178,7 @@ public class SVGShapeBuilder implements SVGTags {
                double pointAtX = child.getLengthValue(POINT_AT_X, true, viewport);
                double pointAtY = child.getLengthValue(POINT_AT_Y, false, viewport);
                double pointAtZ = child.getLengthValue(POINT_AT_Z, true, viewport);
-               Light.Spot light = new Light.Spot(x, y, z, specularExponent, col);
+               Light.Spot light = new Light.Spot(x, y, z, child.getDoubleValue(SPECULAR_EXPONENT, 1d), col);
                light.setPointsAtX(pointAtX);
                light.setPointsAtY(pointAtY);
                light.setPointsAtZ(pointAtZ);
