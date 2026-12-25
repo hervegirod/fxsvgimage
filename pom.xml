@@ -226,6 +226,18 @@
                </execution>
             </executions>
          </plugin>
+         <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <version>3.6.0</version>
+            <configuration>
+               <!-- The JavaFX toolkit activates the process on startup, which on macOS puts the
+                    Duke icon in the Dock and steals the focus from the terminal. Running the
+                    forked test JVM as an UIElement keeps it out of the Dock and stops the
+                    activation; the property is ignored on Linux and Windows. -->
+               <argLine>-Dapple.awt.UIElement=true</argLine>
+            </configuration>
+         </plugin>
       </plugins>
    </build>
 
