@@ -141,7 +141,11 @@ public class Utilities implements CSSProperties {
     * @param isDisabled true if the color must be a fisabled color (with gray scale)
     * @param grayScale the gray scale
     * @return the rgb() or rgba() string
+    * @deprecated the SVG exporter writes an opaque rgb() color with a separate two-decimal opacity
+    * attribute; use {@link #convertOpaqueColor(Color)} together with {@link #formatOpacity(double)}
+    * instead
     */
+   @Deprecated
    public static String convertColor(Color color, boolean isDisabled, int grayScale) {
       if (isDisabled && grayScale > 0) {
          int red = (int) (255 * color.getRed());
@@ -159,9 +163,43 @@ public class Utilities implements CSSProperties {
             return "rgb(" + red + "," + green + "," + blue + ")";
          } else {
             String opacityS = String.format(java.util.Locale.US,"%.2f", opacity);
-            return "rgbs(" + red + "," + green + "," + blue + "," + opacityS + ")";
+            return "rgba(" + red + "," + green + "," + blue + "," + opacityS + ")";
          }
       }
+   }
+
+   /**
+    * Convert a JavaFX color to an rgb() string without its opacity. Use it for fill and stroke paints, whose opacity
+    * is exported separately with {@link #formatOpacity(javafx.scene.paint.Color)}.
+    *
+    * @param color the color
+    * @return the rgb() string
+    */
+   public static String convertOpaqueColor(Color color) {
+      int red = (int) (255 * color.getRed());
+      int green = (int) (255 * color.getGreen());
+      int blue = (int) (255 * color.getBlue());
+      return "rgb(" + red + "," + green + "," + blue + ")";
+   }
+
+   /**
+    * Format the opacity of a JavaFX color for an SVG opacity attribute.
+    *
+    * @param color the color
+    * @return the opacity
+    */
+   public static String formatOpacity(Color color) {
+      return formatOpacity(color.getOpacity());
+   }
+
+   /**
+    * Format an opacity value for an SVG opacity attribute.
+    *
+    * @param opacity the opacity
+    * @return the opacity
+    */
+   public static String formatOpacity(double opacity) {
+      return String.format(java.util.Locale.US, "%.2f", opacity);
    }
 
    /**
@@ -338,8 +376,8 @@ public class Utilities implements CSSProperties {
             Insets insets = fill.getInsets();
             double x = insets.getLeft();
             double y = insets.getTop();
-            double width = region.getWidth() - insets.getRight();
-            double height = region.getHeight() - insets.getBottom();
+            double width = region.getWidth() - insets.getLeft() - insets.getRight();
+            double height = region.getHeight() - insets.getTop() - insets.getBottom();
             if (width > 0 && height > 0) {
                if (paint != null) {
                   BackgroundWrapper wrapper = new BackgroundWrapper(paint);
@@ -369,6 +407,10 @@ public class Utilities implements CSSProperties {
          Iterator<BorderStroke> it = strokes.iterator();
          while (it.hasNext()) {
             BorderStroke stroke = it.next();
+            if (stroke.getTopStyle() == BorderStrokeStyle.NONE && stroke.getRightStyle() == BorderStrokeStyle.NONE
+               && stroke.getBottomStyle() == BorderStrokeStyle.NONE && stroke.getLeftStyle() == BorderStrokeStyle.NONE) {
+               continue;
+            }
             CornerRadii radii = stroke.getRadii();
             BorderWidths widths = stroke.getWidths();
 
@@ -386,10 +428,10 @@ public class Utilities implements CSSProperties {
                }
                if (paint != null) {
                   BorderWrapper wrapper = new BorderWrapper(paint, width);
+                  wrapper.setInsets(stroke.getInsets());
                   BorderStrokeStyle strokeStyle = mergeBorderStyles(stroke);
-                  if (strokeStyle != null) {
-                     wrapper.setStrokeStyle(strokeStyle);
-                  }
+                  // Solid strokes also carry alignment information.
+                  wrapper.setStrokeStyle(strokeStyle == null ? stroke.getTopStyle() : strokeStyle);
                   if (radii != null) {
                      wrapper.setRadii(radii);
                   }

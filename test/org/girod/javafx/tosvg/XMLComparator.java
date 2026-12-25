@@ -33,6 +33,11 @@ the project website at the project page on https://github.com/hervegirod/fxsvgim
 package org.girod.javafx.tosvg;
 
 import java.io.File;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.awt.image.BufferedImage;
+import java.util.Base64;
+import javax.imageio.ImageIO;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -62,7 +67,7 @@ public class XMLComparator {
    }
 
    public boolean compare() {
-      boolean compareAttrs = compareAttributes(root1, root2, true);
+      boolean compareAttrs = compareAttributes(root1, root2);
       if (!compareAttrs) {
          return false;
       }
@@ -84,7 +89,7 @@ public class XMLComparator {
             System.err.println("Child " + i + "of XMLNode " + getPath(node2) + " does not have the same name as child " + i + " of XMLNode " + getPath(node1));
             return false;
          }
-         boolean compareAttrs = compareAttributes(child1, child2, false);
+         boolean compareAttrs = compareAttributes(child1, child2);
          if (!compareAttrs) {
             return false;
          }
@@ -114,25 +119,12 @@ public class XMLComparator {
       return buf.toString();
    }
 
-   private boolean compareAttributes(XMLNode node1, XMLNode node2, boolean acceptTransform) {
+   private boolean compareAttributes(XMLNode node1, XMLNode node2) {
       Map<String, String> attr1 = node1.getAttributes();
       Map<String, String> attr2 = node2.getAttributes();
       if (attr1.size() != attr2.size()) {
-         if (!acceptTransform) {
-            System.err.println(getPath(node2) + " does not have the same number of attributes as " + getPath(node1));
-            return false;
-         } else {
-            int size1 = attr1.size();
-            int size2 = attr2.size();
-            if (size1 > size2 || size2 > size1 + 1) {
-               System.err.println(getPath(node2) + " does not have the same number of attributes as " + getPath(node1));
-               return false;
-            }
-            if (! (attr2.containsKey("transform") && ! attr1.containsKey("transform"))) {
-               System.err.println(getPath(node2) + " does not have the same number of attributes as " + getPath(node1));
-               return false;
-            }
-         }
+         System.err.println(getPath(node2) + " does not have the same number of attributes as " + getPath(node1));
+         return false;
       }
       Iterator<Entry<String, String>> it = attr1.entrySet().iterator();
       while (it.hasNext()) {
@@ -142,6 +134,13 @@ public class XMLComparator {
             return false;
          }
          if (!attr2.get(entry.getKey()).equals(entry.getValue())) {
+            if ("xlink:href".equals(entry.getKey()) && entry.getValue().startsWith("data:image/png;base64,")) {
+               if (samePngPixels(entry.getValue(), attr2.get(entry.getKey()))) {
+                  continue;
+               }
+               System.err.println(getPath(node2) + " contains different PNG pixels");
+               return false;
+            }
             String effectiveValue = attr2.get(entry.getKey());
             System.err.println(getPath(node2) + " attribute " + entry.getKey() + " value " + effectiveValue + " is not the expected " + entry.getValue());
             return false;
@@ -156,10 +155,34 @@ public class XMLComparator {
          System.err.println(getPath(node2) + " CDATA is not empty");
          return false;
       } else if (!node1.getCDATA().equals(node2.getCDATA())) {
-         String effectiveValue = node1.getCDATA();
+         String effectiveValue = node2.getCDATA();
          System.err.println(getPath(node2) + " CDATA " + effectiveValue + " is not the expected " + node1.getCDATA());
          return false;
       }
       return true;
    }
+   private boolean samePngPixels(String first, String second) {
+      String prefix = "data:image/png;base64,";
+      if (!second.startsWith(prefix)) {
+         return false;
+      }
+      try {
+         BufferedImage a = ImageIO.read(new ByteArrayInputStream(Base64.getMimeDecoder().decode(first.substring(prefix.length()))));
+         BufferedImage b = ImageIO.read(new ByteArrayInputStream(Base64.getMimeDecoder().decode(second.substring(prefix.length()))));
+         if (a == null || b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight()) {
+            return false;
+         }
+         for (int x = 0; x < a.getWidth(); x++) {
+            for (int y = 0; y < a.getHeight(); y++) {
+               if (a.getRGB(x, y) != b.getRGB(x, y)) {
+                  return false;
+               }
+            }
+         }
+         return true;
+      } catch (IOException | IllegalArgumentException ex) {
+         return false;
+      }
+   }
+
 }

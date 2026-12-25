@@ -51,16 +51,45 @@ repositories {
 }
 dependencies {
   // Core only
-  implementation 'com.github.hervegirod:fxsvgimage:1.9.1'
+  implementation 'com.github.hervegirod:fxsvgimage:1.9.2'
 
   // Add this for CSS stylesheet support
-  implementation 'com.github.hervegirod:fxsvgimage:1.9:cssparser'
+  implementation 'com.github.hervegirod:fxsvgimage:1.9.2:cssparser'
 }
 ```
 See https://jitpack.io/ for info on the syntax for other build systems such as sbt, leiningen etc.
 
 # History
 See [HISTORY.md](HISTORY.md)
+
+# Building with Maven
+
+Run `mvn clean install -DskipTests` to build and install the library, including the CSS parser,
+sources and Javadoc jars. Use either a Java 8 JDK that includes JavaFX or JDK 11 or later.
+On JDK 11+, Maven automatically supplies OpenJFX for compilation and testing. This also allows
+JitPack to build with JDK 17, selected in `jitpack.yml`. The Java 8 source and bytecode targets
+are unchanged. JDK 9 and 10 are not supported build environments.
+
+OpenJFX dependencies have `provided` scope: applications still supply their own JavaFX runtime,
+and JavaFX is neither bundled in the library jars nor added as a transitive runtime dependency.
+The build defaults to OpenJFX 17.0.21, which supports JDK 11+ and selects native libraries for
+both x86_64 and ARM64 on macOS and Linux. Use `-Djavafx.version=<version>` to select another
+version compatible with your build JDK and platform. If your JDK already supplies JavaFX,
+`-Dskip.openjfx` disables the profile. The Maven Central artifacts for OpenJFX 17.0.21 do not
+include Windows ARM64 native libraries. For native JavaFX execution on Windows ARM64, use a JDK
+that bundles JavaFX, such as Liberica Full 11, and build with `-Dskip.openjfx`.
+With a JDK that does not bundle JavaFX, add `-Djavafx.platform=win` to compile on Windows ARM64, for example
+`mvn install -DskipTests -Djavafx.platform=win`. This selects x64 JavaFX classes for compilation;
+the x64 native libraries cannot run JavaFX tests on a native ARM64 JDK.
+Tests that initialize JavaFX require a graphical environment.
+
+`mvn verify` checks compiled code against the Java 8 API using Animal Sniffer. Only JavaFX is
+excluded from that signature check. CI runs the full test suite on Java 8 with bundled JavaFX
+and on JDK 11, 17 and 25. It then reruns that suite against the packaged jars on Java 8,
+without recompilation. A Linux ARM64 job also runs the full suite with the default native dependencies.
+
+This fix requires a new release tag (or a branch/commit dependency) on JitPack; it does not
+change artifacts for the existing `1.9.2` tag.
 
 # Usage
 This tools allows to allows to convert a SVG file to a JavaFX Node tree or an Image. Just calls one of the static `load` methods, for example:

@@ -54,6 +54,8 @@ public class PaneImageUtil {
 
    public Stage createStage(SVGImage image) {
       new JFXPanel();
+      // Closing a test window must not stop the JavaFX thread used by later tests.
+      Platform.setImplicitExit(false);
       FutureTask<Stage> future = new FutureTask<>(new Callable<Stage>() {
          @Override
          public Stage call() throws Exception {
