@@ -826,7 +826,8 @@ public class ParserUtils implements SVGTags {
     * from the parent node, taking the style declaration of the parent first, then the style class
     * rules of the parent, then the attribute of the parent, so the child node receives an effective
     * value instead of a raw one. The child node keeps its own declarations, and a literal inherit
-    * value is replaced by the value resolved from the parent node.
+    * value is replaced by the value resolved from the parent node. A declaration of the child set
+    * to inherit is treated as unset and does not keep a copied attribute.
     *
     * @param parentNode the parent node
     * @param childNode the child node
@@ -870,7 +871,8 @@ public class ParserUtils implements SVGTags {
 
    /**
     * Resolve the effective value of a property for a node: the style declaration of the node first,
-    * then the style class rules of the node, then the attribute of the node.
+    * then the style class rules of the node, then the attribute of the node. A style declaration set
+    * to inherit is not a value: the resolution falls through to the class rules and the attribute.
     *
     * @param xmlNode the node
     * @param context the loader context, may be null
@@ -916,7 +918,9 @@ public class ParserUtils implements SVGTags {
    }
 
    /**
-    * Return the value of a property of a style class rule.
+    * Return the value of a property of a style class rule. A rule stores fill none and stroke none
+    * as a null color; it resolves to NONE, as a rule applied to the element itself sets no paint
+    * for a null color.
     *
     * @param rule the style class rule, may be null
     * @param property the property name
@@ -932,6 +936,9 @@ public class ParserUtils implements SVGTags {
          return null;
       }
       Object value = propertyDefinition.value;
+      if (value == null && (property.equals(FILL) || property.equals(STROKE))) {
+         return NONE;
+      }
       if (value instanceof Color || value instanceof Double) {
          return value.toString();
       }
@@ -953,7 +960,9 @@ public class ParserUtils implements SVGTags {
    }
 
    /**
-    * Return the value of a property in a style declaration.
+    * Return the value of a property in a style declaration. A declaration whose value is inherit
+    * does not set the property: the value is inherited, and the caller falls back to the class
+    * rules and the attribute of the node.
     *
     * @param styles the style declaration, may be null
     * @param property the property name
@@ -969,7 +978,9 @@ public class ParserUtils implements SVGTags {
          int index = style.indexOf(':');
          if (index >= 0 && style.substring(0, index).trim().equals(property)) {
             String value = style.substring(index + 1).trim();
-            return value.isEmpty() ? null : value;
+            if (!value.isEmpty() && !value.equals(INHERIT)) {
+               return value;
+            }
          }
       }
       return null;
@@ -1012,8 +1023,9 @@ public class ParserUtils implements SVGTags {
     * Apply opacity, fill opacity and stroke opacity attributes to a node. The fill and stroke opacity
     * attributes are natively inherited, and are skipped when the style declaration of the node or one
     * of the style class rules of the node already sets the property, so that an attribute value cannot
-    * multiply a value coming from a style. A style or a class rule copied from an ancestor does not
-    * skip the attribute: the inherited value is resolved into the attribute by
+    * multiply a value coming from a style. A declaration set to inherit does not set the property.
+    * A style or a class rule copied from an ancestor does not skip the attribute: the inherited value
+    * is resolved into the attribute by
     * {@link #propagateStyleAttributes(XMLNode, XMLNode, LoaderContext)}.
     *
     * @param node the JavaFX node
@@ -1055,7 +1067,8 @@ public class ParserUtils implements SVGTags {
    }
 
    /**
-    * Return true if a style declaration sets a property.
+    * Return true if a style declaration sets a property. A declaration whose value is inherit does
+    * not set the property: the value is inherited.
     *
     * @param styles the style declaration, may be null
     * @param property the property name
@@ -1070,7 +1083,10 @@ public class ParserUtils implements SVGTags {
          String style = tokenizer.nextToken();
          int index = style.indexOf(':');
          if (index >= 0 && style.substring(0, index).trim().equals(property)) {
-            return true;
+            String value = style.substring(index + 1).trim();
+            if (!value.equals(INHERIT)) {
+               return true;
+            }
          }
       }
       return false;

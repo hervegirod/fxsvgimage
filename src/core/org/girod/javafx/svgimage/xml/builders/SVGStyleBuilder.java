@@ -402,6 +402,11 @@ public class SVGStyleBuilder implements SVGTags {
             }
             String styleName = style.substring(0, index).trim();
             String styleValue = style.substring(index + 1).trim();
+            if (styleValue.equals(INHERIT)) {
+               // An inherit declaration is not a value: the inherited value is resolved into the
+               // attribute of the node by ParserUtils.propagateStyleAttributes.
+               continue;
+            }
             switch (styleName) {
                case FILL:
                   if (node instanceof Shape) {
@@ -680,9 +685,10 @@ public class SVGStyleBuilder implements SVGTags {
    /**
     * Return the properties that a style class rule must not apply to a node. A property declared by
     * the style attribute of the node is skipped because the style declaration takes precedence over
-    * the rule. A property set by an attribute of the node is skipped when the class attribute was
-    * copied from a parent node: a copied class attribute carries an inherited value, which cannot
-    * override a value set by the node itself.
+    * the rule. A declaration whose value is inherit does not take precedence: the property is
+    * inherited and the rule may apply. A property set by an attribute of the node is skipped when
+    * the class attribute was copied from a parent node: a copied class attribute carries an
+    * inherited value, which cannot override a value set by the node itself.
     *
     * @param xmlNode the XML node
     * @param ownStyles the style attribute declared by the node, may be null
@@ -696,7 +702,10 @@ public class SVGStyleBuilder implements SVGTags {
             String style = tokenizer.nextToken();
             int index = style.indexOf(':');
             if (index >= 0) {
-               skipProperties.add(style.substring(0, index).trim());
+               String value = style.substring(index + 1).trim();
+               if (!value.equals(INHERIT)) {
+                  skipProperties.add(style.substring(0, index).trim());
+               }
             }
          }
       }
