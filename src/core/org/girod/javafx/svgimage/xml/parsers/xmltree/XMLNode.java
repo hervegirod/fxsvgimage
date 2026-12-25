@@ -701,6 +701,19 @@ public class XMLNode implements ElementNode {
    }
 
    /**
+    * Remove an attribute of this Node. The name is also removed from the set of the attribute
+    * names copied from the parent node.
+    *
+    * @param attrName the attribute name
+    */
+   public void removeAttribute(String attrName) {
+      attributes.remove(attrName);
+      if (copiedAttributes != null) {
+         copiedAttributes.remove(attrName);
+      }
+   }
+
+   /**
     * Set the CDATA content for the node.
     *
     * @param cData the CDATA content

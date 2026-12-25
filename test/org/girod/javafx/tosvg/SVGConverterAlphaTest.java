@@ -525,6 +525,51 @@ public class SVGConverterAlphaTest {
    }
 
    @Test
+   public void loaderStyleInheritFillWithoutAncestorValueUsesDefault() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<g><rect fill=\"#0000ff\" style=\"fill:inherit\" width=\"10\" height=\"10\"/></g></svg>", node -> {
+            Shape shape = firstShape((Group) node);
+            Color fill = (Color) shape.getFill();
+            assertEquals(0.0, fill.getRed(), 0.01);
+            assertEquals(0.0, fill.getGreen(), 0.01);
+            assertEquals(0.0, fill.getBlue(), 0.01);
+            assertEquals(1.0, fill.getOpacity(), 0.01);
+         });
+   }
+
+   @Test
+   public void loaderStyleInheritFillUnderSvgRootUsesDefault() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<rect fill=\"#0000ff\" style=\"fill:inherit\" width=\"10\" height=\"10\"/></svg>", node -> {
+            assertTrue(node instanceof Shape);
+            Color fill = (Color) ((Shape) node).getFill();
+            assertEquals(0.0, fill.getRed(), 0.01);
+            assertEquals(0.0, fill.getGreen(), 0.01);
+            assertEquals(0.0, fill.getBlue(), 0.01);
+         });
+   }
+
+   @Test
+   public void loaderStyleInheritFillOpacityWithoutAncestorValueUsesDefault() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<g><rect fill=\"black\" fill-opacity=\"0.5\" style=\"fill-opacity:inherit\""
+         + " width=\"10\" height=\"10\"/></g></svg>", node -> {
+            Shape shape = firstShape((Group) node);
+            assertEquals(1.0, ((Color) shape.getFill()).getOpacity(), 0.01);
+         });
+   }
+
+   @Test
+   public void loaderStyleInheritStrokeWidthWithoutAncestorValueUsesDefault() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<g><rect stroke=\"black\" stroke-width=\"4\" style=\"stroke-width:inherit\""
+         + " width=\"10\" height=\"10\"/></g></svg>", node -> {
+            Shape shape = firstShape((Group) node);
+            assertEquals(1.0, shape.getStrokeWidth(), 0.01);
+         });
+   }
+
+   @Test
    public void exportsLinearGradientStopsAsOpaqueColorWithOpacity() throws Exception {
       Rectangle rectangle = new Rectangle(10, 10, 40, 30);
       rectangle.setFill(new LinearGradient(0, 0, 1, 0, true, CycleMethod.NO_CYCLE,

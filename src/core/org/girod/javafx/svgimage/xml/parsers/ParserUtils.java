@@ -828,7 +828,8 @@ public class ParserUtils implements SVGTags {
     * value instead of a raw one. The child node keeps its own declarations, and a literal inherit
     * value is replaced by the value resolved from the parent node. A declaration of the child set
     * to inherit has the highest precedence: the attribute of the child is overwritten with the
-    * value resolved from the parent node, whether the attribute is its own or copied.
+    * value resolved from the parent node, whether the attribute is its own or copied, and it is
+    * removed when the parent node resolves no value, so that the default value applies.
     *
     * @param parentNode the parent node
     * @param childNode the child node
@@ -844,6 +845,9 @@ public class ParserUtils implements SVGTags {
       for (String property : RESOLVED_PROPERTIES) {
          String value = resolveInheritedValue(parentNode, context, property);
          if (value == null) {
+            if (styleInherits(getOwnStyleAttributeValue(childNode), property)) {
+               childNode.removeAttribute(property);
+            }
             continue;
          }
          if (childNode.hasAttribute(property)) {
