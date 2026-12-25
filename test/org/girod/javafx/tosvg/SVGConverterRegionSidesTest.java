@@ -15,6 +15,7 @@ import javafx.scene.layout.BorderWidths;
 import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.SVGPath;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.shape.StrokeType;
@@ -133,6 +134,22 @@ public class SVGConverterRegionSidesTest {
       }
    }
 
+   // A border on a custom -fx-shape strokes the outline only; SVG fills a path black by default
+   @Test
+   public void exportsShapeBorderStrokeOnly() throws Exception {
+      Supplier<Region> supplier = () -> shapeRegion();
+      File file = File.createTempFile("shape-border", ".svg");
+      try {
+         JFXInvoker.getInstance().invokeBlocking(() -> export(supplier.get(), file));
+         Element path = (Element) DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+            .getElementsByTagName("path").item(0);
+         assertEquals("M10,10 L90,10 L50,70 Z", path.getAttribute("d"));
+         assertEquals("stroke:rgb(0,0,0);stroke-width:3.0;fill:none;", path.getAttribute("style"));
+      } finally {
+         file.delete();
+      }
+   }
+
    @Test
    public void exportsOnlyVisibleSides() throws Exception {
       Supplier<Region> supplier = () -> region(null, new BorderStroke(Color.RED, Color.GREEN, Color.BLUE, null,
@@ -229,6 +246,19 @@ public class SVGConverterRegionSidesTest {
       if (stroke != null) {
          region.setBorder(new Border(stroke));
       }
+      return region;
+   }
+
+   // A region with a triangle -fx-shape, not scaled, and a 3 px black SOLID border
+   private static Region shapeRegion() {
+      Region region = new Region();
+      region.resize(100, 60);
+      SVGPath shape = new SVGPath();
+      shape.setContent("M10,10 L90,10 L50,70 Z");
+      region.shapeProperty().set(shape);
+      region.setScaleShape(false);
+      region.setBorder(new Border(new BorderStroke(Color.BLACK, BorderStrokeStyle.SOLID,
+         CornerRadii.EMPTY, new BorderWidths(3))));
       return region;
    }
 }

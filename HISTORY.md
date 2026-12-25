@@ -16,6 +16,7 @@
 - Fix SVG export of rectangular region borders with different side styles, widths or paints, including borders visible on only some sides
 - Fix SVG export of region backgrounds and borders with different corner radii, which were replaced by their mean radii
 - Fix SVG export of dashed and dotted rectangular region borders, which were exported as solid
+- Fix SVG export of region borders with a custom -fx-shape, which were filled black by the SVG default: the border path now carries fill:none, as the rectangular borders do
 - Known limitation: borders of regions with a custom -fx-shape are still approximated by a single width and paint; gradient and image pattern border paints are not exported
 - The region inset and corner fixes above cover SVG export only; the AWT exporter retains its existing geometry behavior
 - Isolate parser configuration in tests, keep JavaFX alive between test windows, and use portable fixed converter fixtures and precise snapshot comparisons

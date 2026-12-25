@@ -530,6 +530,7 @@ public class RegionConverter extends AbstractSVGConverter {
       Paint paint = wrapper.getPaint();
       addStroke(paint, buf);
       buf.append("stroke-width:").append(wrapper.getWidth()).append(";");
+      buf.append("fill:none;");
       setStrokeOpacity(paint, node);
       String style = buf.toString();
       if (!style.isEmpty()) {
