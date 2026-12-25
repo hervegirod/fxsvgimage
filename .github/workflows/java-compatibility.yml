@@ -1,0 +1,80 @@
+name: Java compatibility
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  java8-compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ['8', '11', '17', '25']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: zulu
+          java-version: ${{ matrix.java }}
+          java-package: ${{ matrix.java == '8' && 'jdk+fx' || 'jdk' }}
+          cache: maven
+      - name: Build and verify Java 8 API usage
+        run: xvfb-run -a mvn -B clean verify
+      - name: Select Java 8 with bundled JavaFX
+        if: matrix.java != '8'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: zulu
+          java-version: '8'
+          java-package: jdk+fx
+      - name: Run the built jars on Java 8 without recompiling
+        run: |
+          mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath -Dmdep.outputFile=target/java8-test-classpath.txt
+          mapfile -t test_classes < <(python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          names = sorted({ET.parse(p).getroot().attrib['name'] for p in Path('target/surefire-reports').glob('TEST-*.xml')})
+          if not names:
+              raise SystemExit('No test suites were found')
+          print('\n'.join(names))
+          PY
+          )
+          test "${#test_classes[@]}" -gt 0
+          xvfb-run -a java -cp "target/*:target/test-classes:$(cat target/java8-test-classpath.txt)" \
+            org.junit.runner.JUnitCore "${test_classes[@]}"
+
+  bundled-javafx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: zulu
+          java-version: '25'
+          java-package: jdk+fx
+          cache: maven
+      - name: Show the bundled JavaFX version
+        run: cat "$JAVA_HOME/lib/javafx.properties"
+      - name: Test against the JavaFX bundled with the JDK
+        run: xvfb-run -a mvn -B clean verify -Dskip.openjfx
+
+  linux-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: zulu
+          java-version: '17'
+          cache: maven
+      - name: Test the default ARM64 JavaFX natives
+        run: xvfb-run -a mvn -B clean verify

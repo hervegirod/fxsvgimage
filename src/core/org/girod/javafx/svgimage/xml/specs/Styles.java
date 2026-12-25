@@ -34,10 +34,12 @@ package org.girod.javafx.svgimage.xml.specs;
 
 import org.girod.javafx.svgimage.xml.builders.SVGShapeBuilder;
 import org.girod.javafx.svgimage.xml.parsers.ParserUtils;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javafx.collections.ObservableList;
 import javafx.scene.Node;
 import javafx.scene.paint.Color;
@@ -194,15 +196,31 @@ public class Styles {
        * @param node the node to update
        */
       public void apply(Node node) {
+         apply(node, Collections.emptySet());
+      }
+
+      /**
+       * Apply the rule to a JavaFX node, skipping some properties. A skipped property is applied
+       * from another source that takes precedence over the rule, such as the style declaration of
+       * the node or an attribute of the node.
+       *
+       * @param node the node to update
+       * @param skipProperties the names of the properties to skip
+       */
+      public void apply(Node node, Set<String> skipProperties) {
          FontWeight fontWeight = FontWeight.NORMAL;
          ExtendedFontPosture fontPosture = new ExtendedFontPosture(FontPosture.REGULAR);
          double fontSize = 12d;
          String fontFamily = null;
          boolean hasFontProperties = false;
 
-         Iterator<Property> it = properties.values().iterator();
+         Iterator<Map.Entry<String, Property>> it = properties.entrySet().iterator();
          while (it.hasNext()) {
-            Property property = it.next();
+            Map.Entry<String, Property> entry = it.next();
+            if (skipProperties.contains(entry.getKey())) {
+               continue;
+            }
+            Property property = entry.getValue();
             Object value = property.value;
             switch (property.type) {
                case FILL:

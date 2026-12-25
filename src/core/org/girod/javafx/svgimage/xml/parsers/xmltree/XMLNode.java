@@ -33,10 +33,13 @@ the project website at the project page on https://github.com/hervegirod/fxsvgim
 package org.girod.javafx.svgimage.xml.parsers.xmltree;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import javafx.geometry.Bounds;
 import org.girod.javafx.svgimage.Viewport;
@@ -73,6 +76,13 @@ public class XMLNode implements ElementNode {
     * The attributes.
     */
    protected final Map<String, String> attributes = new TreeMap<>();
+
+   /**
+    * The names of the attributes copied from the parent node, or null if no attribute was copied.
+    * A copied attribute is an inherited value, not a declaration of this node: it must not make
+    * the node skip its own presentation attributes.
+    */
+   private Set<String> copiedAttributes = null;
 
    /**
     * The CDATA content.
@@ -132,7 +142,7 @@ public class XMLNode implements ElementNode {
             case "stroke-width":
             case "style":
                String value = nodeParent.getAttributeValue(key);
-               attributes.put(key, value);
+               addCopiedAttribute(key, value);
                break;
          }
       }
@@ -632,7 +642,7 @@ public class XMLNode implements ElementNode {
     * @param value the attribute value
     */
    public void addAttribute(String attrName, int value) {
-      attributes.put(attrName, Integer.toString(value));
+      putAttribute(attrName, Integer.toString(value));
    }
 
    /**
@@ -642,7 +652,7 @@ public class XMLNode implements ElementNode {
     * @param value the attribute value
     */
    public void addAttribute(String attrName, String value) {
-      attributes.put(attrName, value);
+      putAttribute(attrName, value);
    }
 
    /**
@@ -652,7 +662,7 @@ public class XMLNode implements ElementNode {
     * @param value the attribute value
     */
    public void addAttribute(String attrName, float value) {
-      attributes.put(attrName, format(value));
+      putAttribute(attrName, format(value));
    }
 
    /**
@@ -662,7 +672,45 @@ public class XMLNode implements ElementNode {
     * @param value the attribute value
     */
    public void addAttribute(String attrName, boolean value) {
-      attributes.put(attrName, value ? "true" : "false");
+      putAttribute(attrName, value ? "true" : "false");
+   }
+
+   /**
+    * Add an attribute for this Node and mark it as copied from the parent node. A copied
+    * attribute carries an inherited value: it is not a declaration of this node.
+    *
+    * @param attrName the attribute name
+    * @param value the attribute value
+    */
+   public void addCopiedAttribute(String attrName, String value) {
+      putAttribute(attrName, value);
+      if (copiedAttributes == null) {
+         copiedAttributes = new HashSet<>();
+      }
+      copiedAttributes.add(attrName);
+   }
+
+   /**
+    * Return true if the attribute value was copied from the parent node.
+    *
+    * @param attrName the attribute name
+    * @return true if the attribute value is an inherited value copied from the parent node
+    */
+   public boolean isAttributeCopied(String attrName) {
+      return copiedAttributes != null && copiedAttributes.contains(attrName);
+   }
+
+   /**
+    * Remove an attribute of this Node. The name is also removed from the set of the attribute
+    * names copied from the parent node.
+    *
+    * @param attrName the attribute name
+    */
+   public void removeAttribute(String attrName) {
+      attributes.remove(attrName);
+      if (copiedAttributes != null) {
+         copiedAttributes.remove(attrName);
+      }
    }
 
    /**
@@ -712,10 +760,15 @@ public class XMLNode implements ElementNode {
       return attributes.containsKey(attrName);
    }
 
+   private void putAttribute(String attrName, String value) {
+      attributes.put(attrName, value);
+      if (copiedAttributes != null) {
+         copiedAttributes.remove(attrName);
+      }
+   }
+
    private String format(float f) {
-      String s = String.format("%.1f", f);
-      s = s.replace(",", ".");
-      return s;
+      return String.format(Locale.ROOT, "%.1f", f);
    }
 
    @Override

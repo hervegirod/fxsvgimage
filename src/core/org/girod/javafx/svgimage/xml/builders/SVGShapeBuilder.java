@@ -494,6 +494,7 @@ public class SVGShapeBuilder implements SVGTags {
             while (it2.hasNext()) {
                Node node = it2.next();
                SVGStyleBuilder.setNodeStyle(node, namedNode, context, viewport);
+               ParserUtils.setOpacity(node, namedNode, context);
                if (xmlNode.hasAttribute(X)) {
                   double x = xmlNode.getPositionValue(X, true, viewport);
                   node.setLayoutX(x);
@@ -628,7 +629,7 @@ public class SVGShapeBuilder implements SVGTags {
 
    private static void addStyles(LoaderContext context, Group group, Node node, ElementNode elementNode, Viewport viewport) {
       MarkerContext markerContext = SVGStyleBuilder.setNodeStyle(node, elementNode, context, viewport);
-      ParserUtils.setOpacity(node, elementNode);
+      ParserUtils.setOpacity(node, elementNode, context);
       boolean visible = ParserUtils.setVisibility(node, elementNode);
       List<Transform> transforms = TransformUtils.setTransforms(node, elementNode, viewport);
       if (markerContext != null) {
@@ -1101,7 +1102,7 @@ public class SVGShapeBuilder implements SVGTags {
                double pointAtX = child.getLengthValue(POINT_AT_X, true, viewport);
                double pointAtY = child.getLengthValue(POINT_AT_Y, false, viewport);
                double pointAtZ = child.getLengthValue(POINT_AT_Z, true, viewport);
-               Light.Spot light = new Light.Spot(x, y, z, specularExponent, col);
+               Light.Spot light = new Light.Spot(x, y, z, child.getDoubleValue(SPECULAR_EXPONENT, 1d), col);
                light.setPointsAtX(pointAtX);
                light.setPointsAtY(pointAtY);
                light.setPointsAtZ(pointAtZ);
@@ -1167,7 +1168,6 @@ public class SVGShapeBuilder implements SVGTags {
             }
             case FE_SPOT_LIGHT: {
                double diffuseConstant = node.getDoubleValue(DIFFUSE_CONSTANT, 0.3d);
-               double specularExponent = node.getDoubleValue(SPECULAR_EXPONENT, 20d);
                Color col = null;
                if (NativeInheritance.hasAttribute(node, LIGHTING_COLOR)) {
                   String colorS = NativeInheritance.getAttributeValue(node, LIGHTING_COLOR);
@@ -1179,7 +1179,7 @@ public class SVGShapeBuilder implements SVGTags {
                double pointAtX = child.getLengthValue(POINT_AT_X, true, viewport);
                double pointAtY = child.getLengthValue(POINT_AT_Y, false, viewport);
                double pointAtZ = child.getLengthValue(POINT_AT_Z, true, viewport);
-               Light.Spot light = new Light.Spot(x, y, z, specularExponent, col);
+               Light.Spot light = new Light.Spot(x, y, z, child.getDoubleValue(SPECULAR_EXPONENT, 1d), col);
                light.setPointsAtX(pointAtX);
                light.setPointsAtY(pointAtY);
                light.setPointsAtZ(pointAtZ);
