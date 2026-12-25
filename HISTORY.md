@@ -11,6 +11,7 @@
 - Format numeric XML attributes with locale-independent ASCII digits and decimal points; SVG coordinates and radii retain the existing precision of one decimal place
 - Fix SVG export applying the alpha of translucent fill and stroke colors twice; paints are now opaque rgb() values with a two-decimal fill-opacity or stroke-opacity attribute, also for lines, polylines and text
 - Fix the loader ignoring the stroke-opacity presentation attribute; fill-opacity and stroke-opacity attributes are now inherited from parent elements, and a style or class rule takes precedence over the presentation attributes instead of multiplying with them
+- Fix the loader style cascade for fill, stroke, stroke-width, fill-opacity and stroke-opacity: descendants receive the value resolved from the parent's style declaration, class rules and attribute, a style or class copied from an ancestor no longer suppresses the presentation attributes of an element, and an inherit value takes the resolved value of the parent
 - Fix SVG export of translucent linear-gradient stops as invalid rgbs() colors; gradient stops now use an opaque stop-color with a separate stop-opacity attribute
 - Known limitation: SVG region borders with different side styles, widths or paints are still approximated by a uniform border; borders visible on only some sides are not faithfully exported
 - Known limitation: SVG region backgrounds and borders with different corner radii are approximated by their mean horizontal and vertical radii

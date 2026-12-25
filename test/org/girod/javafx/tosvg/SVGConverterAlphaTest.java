@@ -344,6 +344,66 @@ public class SVGConverterAlphaTest {
    }
 
    @Test
+   public void loaderAncestorClassRuleDoesNotOverrideOwnOpacityAttribute() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<style>.c { fill-opacity: 0.8; }</style>"
+         + "<g class=\"c\"><rect fill=\"rgb(0,0,0)\" fill-opacity=\"0.5\""
+         + " width=\"10\" height=\"10\"/></g></svg>", node -> {
+            Shape shape = firstShape((Group) node);
+            assertEquals(0.5, ((Color) shape.getFill()).getOpacity(), 0.01);
+         });
+   }
+
+   @Test
+   public void loaderParentStyleDoesNotOverrideOwnOpacityAttribute() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<g style=\"stroke-opacity:0.8\"><rect stroke=\"rgb(0,0,0)\" stroke-opacity=\"0.5\""
+         + " width=\"10\" height=\"10\"/></g></svg>", node -> {
+            Shape shape = firstShape((Group) node);
+            assertEquals(0.5, ((Color) shape.getStroke()).getOpacity(), 0.01);
+         });
+   }
+
+   @Test
+   public void loaderResolvesOpacityThroughParentStyle() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<g stroke-opacity=\"0.5\"><g style=\"stroke-opacity:0.8\">"
+         + "<rect stroke=\"rgb(0,0,0)\" width=\"10\" height=\"10\"/></g></g></svg>", node -> {
+            Shape shape = shapeAt((Group) node, 2);
+            assertEquals(0.8, ((Color) shape.getStroke()).getOpacity(), 0.01);
+         });
+   }
+
+   @Test
+   public void loaderInheritKeywordTakesParentValue() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<g fill-opacity=\"0.5\"><g fill-opacity=\"inherit\">"
+         + "<rect fill=\"rgb(0,0,0)\" width=\"10\" height=\"10\"/></g></g></svg>", node -> {
+            Shape shape = shapeAt((Group) node, 2);
+            assertEquals(0.5, ((Color) shape.getFill()).getOpacity(), 0.01);
+         });
+   }
+
+   @Test
+   public void loaderInheritsFillOpacityFromClassRule() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<style>.c { fill-opacity: 0.8; }</style>"
+         + "<g class=\"c\"><rect fill=\"rgb(0,0,0)\" width=\"10\" height=\"10\"/></g></svg>", node -> {
+            Shape shape = firstShape((Group) node);
+            assertEquals(0.8, ((Color) shape.getFill()).getOpacity(), 0.01);
+         });
+   }
+
+   @Test
+   public void loaderInheritsFillOpacityFromStyle() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<g style=\"fill-opacity:0.8\"><rect fill=\"rgb(0,0,0)\" width=\"10\" height=\"10\"/></g></svg>", node -> {
+            Shape shape = firstShape((Group) node);
+            assertEquals(0.8, ((Color) shape.getFill()).getOpacity(), 0.01);
+         });
+   }
+
+   @Test
    public void exportsLinearGradientStopsAsOpaqueColorWithOpacity() throws Exception {
       Rectangle rectangle = new Rectangle(10, 10, 40, 30);
       rectangle.setFill(new LinearGradient(0, 0, 1, 0, true, CycleMethod.NO_CYCLE,

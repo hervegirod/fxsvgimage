@@ -577,6 +577,7 @@ public class SVGLoader implements SVGTags {
       }
       setStyleSheets(styleSheets);
       preparseStyles(xmlRoot);
+      ParserUtils.resolveInheritedStyles(xmlRoot, context);
       preparseClipping(xmlRoot);
       buildNode(xmlRoot, root);
       return root;

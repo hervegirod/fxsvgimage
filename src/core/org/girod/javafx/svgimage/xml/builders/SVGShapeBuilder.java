@@ -494,6 +494,7 @@ public class SVGShapeBuilder implements SVGTags {
             while (it2.hasNext()) {
                Node node = it2.next();
                SVGStyleBuilder.setNodeStyle(node, namedNode, context, viewport);
+               ParserUtils.setOpacity(node, namedNode, context);
                if (xmlNode.hasAttribute(X)) {
                   double x = xmlNode.getPositionValue(X, true, viewport);
                   node.setLayoutX(x);
