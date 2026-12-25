@@ -827,7 +827,8 @@ public class ParserUtils implements SVGTags {
     * rules of the parent, then the attribute of the parent, so the child node receives an effective
     * value instead of a raw one. The child node keeps its own declarations, and a literal inherit
     * value is replaced by the value resolved from the parent node. A declaration of the child set
-    * to inherit is treated as unset and does not keep a copied attribute.
+    * to inherit has the highest precedence: the attribute of the child is overwritten with the
+    * value resolved from the parent node, whether the attribute is its own or copied.
     *
     * @param parentNode the parent node
     * @param childNode the child node
@@ -849,8 +850,9 @@ public class ParserUtils implements SVGTags {
             String childValue = childNode.getAttributeValue(property);
             if (childValue.equals(INHERIT)) {
                childNode.addAttribute(property, value);
-            } else if (childNode.isAttributeCopied(property)
-               && getStylePropertyValue(getOwnStyleAttributeValue(childNode), property) == null) {
+            } else if ((childNode.isAttributeCopied(property)
+               && getStylePropertyValue(getOwnStyleAttributeValue(childNode), property) == null)
+               || styleInherits(getOwnStyleAttributeValue(childNode), property)) {
                childNode.addAttribute(property, value);
             }
          } else {
@@ -872,7 +874,8 @@ public class ParserUtils implements SVGTags {
    /**
     * Resolve the effective value of a property for a node: the style declaration of the node first,
     * then the style class rules of the node, then the attribute of the node. A style declaration set
-    * to inherit is not a value: the resolution falls through to the class rules and the attribute.
+    * to inherit skips the class rules: the attribute of the node already holds the value resolved
+    * from the parent node.
     *
     * @param xmlNode the node
     * @param context the loader context, may be null
@@ -885,7 +888,7 @@ public class ParserUtils implements SVGTags {
          return value;
       }
       Styles svgStyle = (context != null) ? context.svgStyle : null;
-      if (svgStyle != null) {
+      if (svgStyle != null && !styleInherits(getOwnStyleAttributeValue(xmlNode), property)) {
          if (!xmlNode.hasAttribute(CLASS)) {
             value = rulePropertyValue(svgStyle.getRule(xmlNode.getName()), property);
             if (value != null) {
@@ -1023,7 +1026,8 @@ public class ParserUtils implements SVGTags {
     * Apply opacity, fill opacity and stroke opacity attributes to a node. The fill and stroke opacity
     * attributes are natively inherited, and are skipped when the style declaration of the node or one
     * of the style class rules of the node already sets the property, so that an attribute value cannot
-    * multiply a value coming from a style. A declaration set to inherit does not set the property.
+    * multiply a value coming from a style. A declaration set to inherit applies the attribute,
+    * whatever the class rules say: the value resolved from the parent node is in it.
     * A style or a class rule copied from an ancestor does not skip the attribute: the inherited value
     * is resolved into the attribute by
     * {@link #propagateStyleAttributes(XMLNode, XMLNode, LoaderContext)}.
@@ -1044,7 +1048,8 @@ public class ParserUtils implements SVGTags {
          }
          if (node instanceof Shape) {
             String ownStyles = getOwnStyleAttributeValue(xmlNode);
-            if (!styleSetsProperty(ownStyles, FILL_OPACITY) && !classSetsProperty(xmlNode, context, FILL_OPACITY)) {
+            if (styleInherits(ownStyles, FILL_OPACITY)
+               || (!styleSetsProperty(ownStyles, FILL_OPACITY) && !classSetsProperty(xmlNode, context, FILL_OPACITY))) {
                String fillOpacityS = NativeInheritance.getAttributeValue(xmlNode, FILL_OPACITY);
                if (fillOpacityS != null) {
                   double fillOpacity = ParserUtils.parseOpacity(fillOpacityS);
@@ -1053,7 +1058,8 @@ public class ParserUtils implements SVGTags {
                   }
                }
             }
-            if (!styleSetsProperty(ownStyles, STROKE_OPACITY) && !classSetsProperty(xmlNode, context, STROKE_OPACITY)) {
+            if (styleInherits(ownStyles, STROKE_OPACITY)
+               || (!styleSetsProperty(ownStyles, STROKE_OPACITY) && !classSetsProperty(xmlNode, context, STROKE_OPACITY))) {
                String strokeOpacityS = NativeInheritance.getAttributeValue(xmlNode, STROKE_OPACITY);
                if (strokeOpacityS != null) {
                   double strokeOpacity = ParserUtils.parseOpacity(strokeOpacityS);
@@ -1085,6 +1091,33 @@ public class ParserUtils implements SVGTags {
          if (index >= 0 && style.substring(0, index).trim().equals(property)) {
             String value = style.substring(index + 1).trim();
             if (!value.equals(INHERIT)) {
+               return true;
+            }
+         }
+      }
+      return false;
+   }
+
+   /**
+    * Return true if a style declaration sets a property to inherit. Such a declaration has the
+    * highest precedence: the value is the one resolved from the parent node, whatever the
+    * attribute or the class rules of the node say.
+    *
+    * @param styles the style declaration, may be null
+    * @param property the property name
+    * @return true if the style declares the property as inherit
+    */
+   private static boolean styleInherits(String styles, String property) {
+      if (styles == null) {
+         return false;
+      }
+      StringTokenizer tokenizer = new StringTokenizer(styles, ";");
+      while (tokenizer.hasMoreTokens()) {
+         String style = tokenizer.nextToken();
+         int index = style.indexOf(':');
+         if (index >= 0 && style.substring(0, index).trim().equals(property)) {
+            String value = style.substring(index + 1).trim();
+            if (value.equals(INHERIT)) {
                return true;
             }
          }

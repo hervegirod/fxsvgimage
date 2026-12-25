@@ -456,6 +456,75 @@ public class SVGConverterAlphaTest {
    }
 
    @Test
+   public void loaderStyleInheritFillBeatsClassRule() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<style>.c { fill: #0000ff; }</style>"
+         + "<g fill=\"red\"><rect class=\"c\" style=\"fill:inherit\" width=\"10\" height=\"10\"/></g></svg>", node -> {
+            Shape shape = firstShape((Group) node);
+            Color fill = (Color) shape.getFill();
+            assertEquals(1.0, fill.getRed(), 0.01);
+            assertEquals(0.0, fill.getGreen(), 0.01);
+            assertEquals(0.0, fill.getBlue(), 0.01);
+         });
+   }
+
+   @Test
+   public void loaderStyleInheritFillBeatsOwnAttribute() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<g fill=\"red\"><rect fill=\"#0000ff\" style=\"fill:inherit\" width=\"10\" height=\"10\"/></g></svg>", node -> {
+            Shape shape = firstShape((Group) node);
+            Color fill = (Color) shape.getFill();
+            assertEquals(1.0, fill.getRed(), 0.01);
+            assertEquals(0.0, fill.getGreen(), 0.01);
+            assertEquals(0.0, fill.getBlue(), 0.01);
+         });
+   }
+
+   @Test
+   public void loaderStyleInheritFillResolvesThroughNestedGroup() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<g fill=\"red\"><g fill=\"#0000ff\" style=\"fill:inherit\">"
+         + "<rect width=\"10\" height=\"10\"/></g></g></svg>", node -> {
+            Shape shape = shapeAt((Group) node, 2);
+            Color fill = (Color) shape.getFill();
+            assertEquals(1.0, fill.getRed(), 0.01);
+            assertEquals(0.0, fill.getGreen(), 0.01);
+            assertEquals(0.0, fill.getBlue(), 0.01);
+         });
+   }
+
+   @Test
+   public void loaderStyleInheritFillOpacityBeatsOwnAttribute() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<g fill-opacity=\"0.5\"><rect fill=\"black\" fill-opacity=\"0.8\" style=\"fill-opacity:inherit\""
+         + " width=\"10\" height=\"10\"/></g></svg>", node -> {
+            Shape shape = firstShape((Group) node);
+            assertEquals(0.5, ((Color) shape.getFill()).getOpacity(), 0.01);
+         });
+   }
+
+   @Test
+   public void loaderStyleInheritFillOpacityBeatsClassRule() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<style>.c { fill-opacity: 0.8; }</style>"
+         + "<g fill-opacity=\"0.5\"><rect class=\"c\" fill=\"black\" style=\"fill-opacity:inherit\""
+         + " width=\"10\" height=\"10\"/></g></svg>", node -> {
+            Shape shape = firstShape((Group) node);
+            assertEquals(0.5, ((Color) shape.getFill()).getOpacity(), 0.01);
+         });
+   }
+
+   @Test
+   public void loaderStyleInheritStrokeWidthBeatsOwnAttribute() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<g stroke-width=\"3\"><rect stroke=\"black\" stroke-width=\"1\" style=\"stroke-width:inherit\""
+         + " width=\"10\" height=\"10\"/></g></svg>", node -> {
+            Shape shape = firstShape((Group) node);
+            assertEquals(3.0, shape.getStrokeWidth(), 0.01);
+         });
+   }
+
+   @Test
    public void exportsLinearGradientStopsAsOpaqueColorWithOpacity() throws Exception {
       Rectangle rectangle = new Rectangle(10, 10, 40, 30);
       rectangle.setFill(new LinearGradient(0, 0, 1, 0, true, CycleMethod.NO_CYCLE,

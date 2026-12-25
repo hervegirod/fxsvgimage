@@ -685,10 +685,11 @@ public class SVGStyleBuilder implements SVGTags {
    /**
     * Return the properties that a style class rule must not apply to a node. A property declared by
     * the style attribute of the node is skipped because the style declaration takes precedence over
-    * the rule. A declaration whose value is inherit does not take precedence: the property is
-    * inherited and the rule may apply. A property set by an attribute of the node is skipped when
-    * the class attribute was copied from a parent node: a copied class attribute carries an
-    * inherited value, which cannot override a value set by the node itself.
+    * the rule, a declaration set to inherit included: the value resolved from the parent node is
+    * applied from the attribute of the node and the rule must not override it. A property set by an
+    * attribute of the node is skipped when the class attribute was copied from a parent node: a
+    * copied class attribute carries an inherited value, which cannot override a value set by the
+    * node itself.
     *
     * @param xmlNode the XML node
     * @param ownStyles the style attribute declared by the node, may be null
@@ -702,10 +703,7 @@ public class SVGStyleBuilder implements SVGTags {
             String style = tokenizer.nextToken();
             int index = style.indexOf(':');
             if (index >= 0) {
-               String value = style.substring(index + 1).trim();
-               if (!value.equals(INHERIT)) {
-                  skipProperties.add(style.substring(0, index).trim());
-               }
+               skipProperties.add(style.substring(0, index).trim());
             }
          }
       }
