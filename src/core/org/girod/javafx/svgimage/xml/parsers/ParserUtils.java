@@ -59,12 +59,14 @@ import javafx.scene.shape.FillRule;
 import javafx.scene.shape.Shape;
 import javafx.scene.text.Text;
 import org.girod.javafx.svgimage.GlobalConfig;
+import org.girod.javafx.svgimage.LoaderContext;
 import static org.girod.javafx.svgimage.xml.parsers.SVGTags.CLASS;
 import static org.girod.javafx.svgimage.xml.parsers.SVGTags.FILL;
 import static org.girod.javafx.svgimage.xml.parsers.SVGTags.STROKE;
 import static org.girod.javafx.svgimage.xml.parsers.SVGTags.STROKE_WIDTH;
 import static org.girod.javafx.svgimage.xml.parsers.SVGTags.STYLE;
 import org.girod.javafx.svgimage.xml.specs.FilterSpec;
+import org.girod.javafx.svgimage.xml.specs.Styles;
 import org.girod.javafx.svgimage.Viewbox;
 import org.girod.javafx.svgimage.Viewport;
 import org.girod.javafx.svgimage.xml.builders.TextHBox;
@@ -854,6 +856,19 @@ public class ParserUtils implements SVGTags {
     * @param elementNode the element node
     */
    public static void setOpacity(Node node, ElementNode elementNode) {
+      setOpacity(node, elementNode, null);
+   }
+
+   /**
+    * Apply opacity, fill opacity and stroke opacity attributes to a node. The fill and stroke opacity
+    * attributes are natively inherited, and are skipped when the resolved style or a style class rule
+    * already sets the property, so that an attribute value cannot multiply a value coming from a style.
+    *
+    * @param node the JavaFX node
+    * @param elementNode the element node
+    * @param context the loader context, may be null
+    */
+   public static void setOpacity(Node node, ElementNode elementNode, LoaderContext context) {
       if (elementNode instanceof XMLNode) {
          XMLNode xmlNode = (XMLNode) elementNode;
          if (xmlNode.hasAttribute(OPACITY)) {
@@ -863,21 +878,82 @@ public class ParserUtils implements SVGTags {
                node.setOpacity(opacity);
             }
          }
-         if (xmlNode.hasAttribute(FILL_OPACITY) && node instanceof Shape) {
-            String fillOpacityS = xmlNode.getAttributeValue(FILL_OPACITY);
-            double fillOpacity = ParserUtils.parseOpacity(fillOpacityS);
-            if (fillOpacity >= 0) {
-               ParserUtils.setFillOpacity(node, fillOpacity);
+         if (node instanceof Shape) {
+            String styles = NativeInheritance.getStyleAttributeValue(xmlNode);
+            if (!styleSetsProperty(styles, FILL_OPACITY) && !classSetsProperty(xmlNode, context, FILL_OPACITY)) {
+               String fillOpacityS = NativeInheritance.getAttributeValue(xmlNode, FILL_OPACITY);
+               if (fillOpacityS != null) {
+                  double fillOpacity = ParserUtils.parseOpacity(fillOpacityS);
+                  if (fillOpacity >= 0) {
+                     ParserUtils.setFillOpacity(node, fillOpacity);
+                  }
+               }
             }
-         }
-         if (xmlNode.hasAttribute(STROKE_OPACITY) && node instanceof Shape) {
-            String strokeOpacityS = xmlNode.getAttributeValue(STROKE_OPACITY);
-            double strokeOpacity = ParserUtils.parseOpacity(strokeOpacityS);
-            if (strokeOpacity >= 0) {
-               ParserUtils.setStrokeOpacity(node, strokeOpacity);
+            if (!styleSetsProperty(styles, STROKE_OPACITY) && !classSetsProperty(xmlNode, context, STROKE_OPACITY)) {
+               String strokeOpacityS = NativeInheritance.getAttributeValue(xmlNode, STROKE_OPACITY);
+               if (strokeOpacityS != null) {
+                  double strokeOpacity = ParserUtils.parseOpacity(strokeOpacityS);
+                  if (strokeOpacity >= 0) {
+                     ParserUtils.setStrokeOpacity(node, strokeOpacity);
+                  }
+               }
             }
          }
       }
+   }
+
+   /**
+    * Return true if a style declaration sets a property.
+    *
+    * @param styles the style declaration, may be null
+    * @param property the property name
+    * @return true if the style sets the property
+    */
+   private static boolean styleSetsProperty(String styles, String property) {
+      if (styles == null) {
+         return false;
+      }
+      StringTokenizer tokenizer = new StringTokenizer(styles, ";");
+      while (tokenizer.hasMoreTokens()) {
+         String style = tokenizer.nextToken();
+         int index = style.indexOf(':');
+         if (index >= 0 && style.substring(0, index).trim().equals(property)) {
+            return true;
+         }
+      }
+      return false;
+   }
+
+   /**
+    * Return true if a style class rule of the node sets a property. As in
+    * {@link org.girod.javafx.svgimage.xml.builders.SVGStyleBuilder}, the default style class of a node
+    * without a class attribute is its tag name.
+    *
+    * @param xmlNode the XML node
+    * @param context the loader context, may be null
+    * @param property the property name
+    * @return true if a class rule sets the property
+    */
+   private static boolean classSetsProperty(XMLNode xmlNode, LoaderContext context, String property) {
+      if (context == null || context.svgStyle == null) {
+         return false;
+      }
+      Styles svgStyle = context.svgStyle;
+      if (xmlNode.hasAttribute(CLASS)) {
+         StringTokenizer tokenizer = new StringTokenizer(xmlNode.getAttributeValue(CLASS), " ");
+         while (tokenizer.hasMoreTokens()) {
+            String styleClass = tokenizer.nextToken();
+            if (svgStyle.hasRule(styleClass) && svgStyle.getRule(styleClass).getProperties().containsKey(property)) {
+               return true;
+            }
+         }
+      } else {
+         String styleClass = xmlNode.getName();
+         if (svgStyle.hasRule(styleClass) && svgStyle.getRule(styleClass).getProperties().containsKey(property)) {
+            return true;
+         }
+      }
+      return false;
    }
 
    /**

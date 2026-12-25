@@ -185,7 +185,17 @@ public class Utilities implements CSSProperties {
     * @return the opacity
     */
    public static String formatOpacity(Color color) {
-      return String.format(java.util.Locale.US, "%.2f", color.getOpacity());
+      return formatOpacity(color.getOpacity());
+   }
+
+   /**
+    * Format an opacity value for an SVG opacity attribute.
+    *
+    * @param opacity the opacity
+    * @return the opacity
+    */
+   public static String formatOpacity(double opacity) {
+      return String.format(java.util.Locale.US, "%.2f", opacity);
    }
 
    /**

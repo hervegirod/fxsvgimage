@@ -628,7 +628,7 @@ public class SVGShapeBuilder implements SVGTags {
 
    private static void addStyles(LoaderContext context, Group group, Node node, ElementNode elementNode, Viewport viewport) {
       MarkerContext markerContext = SVGStyleBuilder.setNodeStyle(node, elementNode, context, viewport);
-      ParserUtils.setOpacity(node, elementNode);
+      ParserUtils.setOpacity(node, elementNode, context);
       boolean visible = ParserUtils.setVisibility(node, elementNode);
       List<Transform> transforms = TransformUtils.setTransforms(node, elementNode, viewport);
       if (markerContext != null) {
