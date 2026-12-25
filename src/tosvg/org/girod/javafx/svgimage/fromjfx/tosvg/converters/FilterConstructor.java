@@ -148,20 +148,20 @@ public class FilterConstructor {
          XMLNode spotLightNode = new XMLNode("feSpotLight");
          lightingNode.addChild(spotLightNode);
          Light.Spot spotLight = (Light.Spot) light;
-         spotLightNode.addAttribute("x", spotLight.getX());
-         spotLightNode.addAttribute("y", spotLight.getY());
-         spotLightNode.addAttribute("z", spotLight.getZ());
-         spotLightNode.addAttribute("pointsAtX", spotLight.getPointsAtX());
-         spotLightNode.addAttribute("pointsAtY", spotLight.getPointsAtY());
-         spotLightNode.addAttribute("pointsAtZ", spotLight.getPointsAtZ());
-         spotLightNode.addAttribute("specularExponent", spotLight.getSpecularExponent());
+         spotLightNode.addAttribute("x", exact(spotLight.getX()));
+         spotLightNode.addAttribute("y", exact(spotLight.getY()));
+         spotLightNode.addAttribute("z", exact(spotLight.getZ()));
+         spotLightNode.addAttribute("pointsAtX", exact(spotLight.getPointsAtX()));
+         spotLightNode.addAttribute("pointsAtY", exact(spotLight.getPointsAtY()));
+         spotLightNode.addAttribute("pointsAtZ", exact(spotLight.getPointsAtZ()));
+         spotLightNode.addAttribute("specularExponent", exact(spotLight.getSpecularExponent()));
       } else if (light instanceof Light.Point) {
          XMLNode pointLightNode = new XMLNode("fePointLight");
          lightingNode.addChild(pointLightNode);
          Light.Point pointLight = (Light.Point) light;
-         pointLightNode.addAttribute("x", pointLight.getX());
-         pointLightNode.addAttribute("y", pointLight.getY());
-         pointLightNode.addAttribute("z", pointLight.getZ());
+         pointLightNode.addAttribute("x", exact(pointLight.getX()));
+         pointLightNode.addAttribute("y", exact(pointLight.getY()));
+         pointLightNode.addAttribute("z", exact(pointLight.getZ()));
       } else if (light instanceof Light.Distant) {
          XMLNode distantLightNode = new XMLNode("feDistantLight");
          lightingNode.addChild(distantLightNode);
@@ -173,6 +173,11 @@ public class FilterConstructor {
       }
       lightingNode.addAttribute("lighting-color", colorS);
       return lightingNode;
+   }
+
+   // The shared attribute formatter rounds to one decimal place; light values are written at full precision
+   private static String exact(double value) {
+      return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
    }
 
    private void createGaussianBlur(XMLNode filterNode, GaussianBlur blur) {

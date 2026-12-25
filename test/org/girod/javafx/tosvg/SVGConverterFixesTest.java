@@ -39,7 +39,7 @@ public class SVGConverterFixesTest {
    public void exportsTheThreeCoordinatesOfASpotLightTarget() throws Exception {
       Document document = export(SVGConverterFixesTest::spotLitRectangle);
       Element spot = (Element) document.getElementsByTagName("feSpotLight").item(0);
-      assertEquals("40.7", spot.getAttribute("pointsAtX"));
+      assertEquals("40.75", spot.getAttribute("pointsAtX"));
       assertEquals("50.3", spot.getAttribute("pointsAtY"));
       assertEquals("60.1", spot.getAttribute("pointsAtZ"));
    }
@@ -53,13 +53,13 @@ public class SVGConverterFixesTest {
             try {
                Node loaded = SVGLoader.load(file).getChildren().get(0);
                Light.Spot light = (Light.Spot) findLighting(loaded.getEffect()).getLight();
-               assertEquals(10.6, light.getX(), 0);
+               assertEquals(10.25, light.getX(), 0);
                assertEquals(20.4, light.getY(), 0);
                assertEquals(30.2, light.getZ(), 0);
-               assertEquals(40.7, light.getPointsAtX(), 0);
+               assertEquals(40.75, light.getPointsAtX(), 0);
                assertEquals(50.3, light.getPointsAtY(), 0);
                assertEquals(60.1, light.getPointsAtZ(), 0);
-               assertEquals(2.5, light.getSpecularExponent(), 0);
+               assertEquals(0.25, light.getSpecularExponent(), 0);
             } catch (Exception ex) {
                throw new RuntimeException(ex);
             }
@@ -74,11 +74,11 @@ public class SVGConverterFixesTest {
    public void exportsPointLightCoordinatesAsDecimals() throws Exception {
       Document document = export(() -> {
          Rectangle rectangle = new Rectangle(10, 10, 20, 20);
-         rectangle.setEffect(new Lighting(new Light.Point(10.6, 20.4, 30.2, Color.WHITE)));
+         rectangle.setEffect(new Lighting(new Light.Point(10.25, 20.4, 30.2, Color.WHITE)));
          return rectangle;
       });
       Element point = (Element) document.getElementsByTagName("fePointLight").item(0);
-      assertEquals("10.6", point.getAttribute("x"));
+      assertEquals("10.25", point.getAttribute("x"));
       assertEquals("20.4", point.getAttribute("y"));
       assertEquals("30.2", point.getAttribute("z"));
    }
@@ -97,8 +97,8 @@ public class SVGConverterFixesTest {
    }
 
    private static Node spotLitRectangle() {
-      Light.Spot light = new Light.Spot(10.6, 20.4, 30.2, 2.5, Color.WHITE);
-      light.setPointsAtX(40.7);
+      Light.Spot light = new Light.Spot(10.25, 20.4, 30.2, 0.25, Color.WHITE);
+      light.setPointsAtX(40.75);
       light.setPointsAtY(50.3);
       light.setPointsAtZ(60.1);
       Rectangle rectangle = new Rectangle(10, 10, 20, 20);

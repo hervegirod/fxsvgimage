@@ -18,6 +18,8 @@
 - Fix SVG export of dashed and dotted rectangular region borders, which were exported as solid
 - Fix SVG export of region borders with a custom -fx-shape, which were filled black by the SVG default: the border path now carries fill:none, as the rectangular borders do
 - Fix SVG export of spot lights, which were exported as point lights
+- Fix SVG export of spot and point lights, whose coordinates and the spot's specular exponent were cut to integers; they are now exported at full precision
+- Fix the loader ignoring the feSpotLight's own specularExponent; an feSpotLight without its own exponent now defaults to 1 per the SVG spec instead of inheriting the parent lighting's, which also affects hand-written SVGs
 - Fix a NullPointerException exporting a region which declares its own -fx-background-color or -fx-background-image property
 - Known limitation: borders of regions with a custom -fx-shape are still approximated by a single width and paint; gradient and image pattern border paints are not exported
 - The region inset and corner fixes above cover SVG export only; the AWT exporter retains its existing geometry behavior
