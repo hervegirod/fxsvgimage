@@ -577,6 +577,7 @@ public class SVGLoader implements SVGTags {
       }
       setStyleSheets(styleSheets);
       preparseStyles(xmlRoot);
+      ParserUtils.resolveInheritedStyles(xmlRoot, context);
       preparseClipping(xmlRoot);
       buildNode(xmlRoot, root);
       return root;
@@ -889,7 +890,7 @@ public class SVGLoader implements SVGTags {
    private void addStyles(Group parent, Node node, ElementNode elementNode, boolean isTextSpan) {
       MarkerContext markerContext = setNodeStyle(node, elementNode);
       boolean visible = ParserUtils.setVisibility(node, elementNode);
-      ParserUtils.setOpacity(node, elementNode);
+      ParserUtils.setOpacity(node, elementNode, context);
       setFilter(node, elementNode);
       List<Transform> transforms = null;
       if (!isTextSpan) {

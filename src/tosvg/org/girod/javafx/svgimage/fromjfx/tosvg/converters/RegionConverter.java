@@ -49,6 +49,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.SVGPath;
 import javafx.scene.shape.StrokeLineCap;
+import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.shape.StrokeType;
 import javafx.scene.transform.Scale;
 import org.girod.javafx.svgimage.fromjfx.css.StyleConverter;
@@ -356,7 +357,9 @@ public class RegionConverter extends AbstractSVGConverter {
             continue;
          }
          XMLNode node;
-         if (!outline.isSquare()) {
+         // JavaFX strokes one path per side unless the radii are uniform and the top left
+         // horizontal radius is 0
+         if (!(outline.isUniform() && outline.getHorizontalRadius() == 0)) {
             node = new XMLNode("path");
             node.addAttribute("d", outline.getSidePath(side, left, top, right, bottom));
          } else if (styles[side] == BorderStrokeStyle.SOLID) {
@@ -441,6 +444,9 @@ public class RegionConverter extends AbstractSVGConverter {
       buf.append("stroke-width:").append(strokeWidth).append(";");
       buf.append("fill:none;");
       addDashes(style, strokeWidth, length, buf);
+      if (style.getLineJoin() != StrokeLineJoin.MITER) {
+         buf.append("stroke-linejoin:").append(style.getLineJoin().name().toLowerCase(java.util.Locale.ROOT)).append(";");
+      }
       setStrokeOpacity(paint, node);
       node.addAttribute("style", buf.toString());
    }
@@ -494,11 +500,9 @@ public class RegionConverter extends AbstractSVGConverter {
       Paint paint = wrapper.getPaint();
       addStroke(paint, buf);
       buf.append("stroke-width:").append(wrapper.getWidth()).append(";");
+      buf.append("fill:none;");
       setStrokeOpacity(paint, node);
-      String style = buf.toString();
-      if (!style.isEmpty()) {
-         node.addAttribute("style", style);
-      }
+      node.addAttribute("style", buf.toString());
       if (scale != null) {
          node.addAttribute("transform", Utilities.getScale(scale));
       }

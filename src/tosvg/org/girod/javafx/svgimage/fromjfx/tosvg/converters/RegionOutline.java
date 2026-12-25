@@ -55,16 +55,6 @@ class RegionOutline {
       return true;
    }
 
-   /** @return true if all corners are square */
-   boolean isSquare() {
-      for (int i = 0; i < 4; i++) {
-         if (horizontal[i] > 0 && vertical[i] > 0) {
-            return false;
-         }
-      }
-      return true;
-   }
-
    /** @return the horizontal radius of the top left corner */
    double getHorizontalRadius() {
       return horizontal[0];

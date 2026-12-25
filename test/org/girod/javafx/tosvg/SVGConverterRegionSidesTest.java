@@ -15,6 +15,7 @@ import javafx.scene.layout.BorderWidths;
 import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.SVGPath;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.shape.StrokeType;
@@ -24,6 +25,7 @@ import org.girod.javafx.svgimage.fromjfx.ConverterParameters;
 import org.girod.javafx.svgimage.fromjfx.tosvg.SVGConverter;
 import org.junit.Test;
 import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 import static org.junit.Assert.*;
 
 /**
@@ -75,6 +77,76 @@ public class SVGConverterRegionSidesTest {
       for (StrokeType type : new StrokeType[]{StrokeType.CENTERED, StrokeType.OUTSIDE}) {
          BorderStrokeStyle style = new BorderStrokeStyle(type, StrokeLineJoin.MITER, StrokeLineCap.BUTT, 10, 0, null);
          assertMatches(() -> region(null, sides(new CornerRadii(12), new BorderWidths(4), style)));
+      }
+   }
+
+   // Corners with a single zero radius do not take the square branch: JavaFX strokes one path per
+   // side unless the radii are uniform and the top left horizontal radius is 0
+   @Test
+   public void sidesWithZeroRadiusCornersMatchJavaFx() throws Exception {
+      CornerRadii oneCorner = new CornerRadii(12, 0, 0, 0, 0, 0, 0, 0, false, false, false, false,
+         false, false, false, false);
+      assertMatches(() -> region(null, sides(oneCorner, new BorderWidths(2, 4, 8, 6), BorderStrokeStyle.SOLID)));
+      CornerRadii allCorners = new CornerRadii(12, 0, 0, 12, 12, 0, 0, 12, false, false, false, false,
+         false, false, false, false);
+      assertMatches(() -> region(null, sides(allCorners, new BorderWidths(2, 4, 8, 6), BorderStrokeStyle.SOLID)));
+   }
+
+   @Test
+   public void bordersWithCustomLineJoinsMatchJavaFx() throws Exception {
+      for (StrokeLineJoin join : new StrokeLineJoin[]{StrokeLineJoin.ROUND, StrokeLineJoin.BEVEL}) {
+         BorderStrokeStyle style = new BorderStrokeStyle(StrokeType.CENTERED, join, StrokeLineCap.BUTT, 10, 0, null);
+         assertMatches(() -> region(null, new BorderStroke(Color.BLACK, style, CornerRadii.EMPTY, new BorderWidths(10))));
+      }
+   }
+
+   // The pixel comparison re-renders with this project's loader, so a bug shared by the exporter and
+   // the loader would pass unnoticed; the exact markup pins the path and the dash pattern down
+   @Test
+   public void exportsExactSidePathMarkup() throws Exception {
+      Supplier<Region> supplier = () -> region(null,
+         sides(new CornerRadii(16), new BorderWidths(4), BorderStrokeStyle.SOLID));
+      File file = File.createTempFile("side-path", ".svg");
+      try {
+         JFXInvoker.getInstance().invokeBlocking(() -> export(supplier.get(), file));
+         Element path = (Element) DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+            .getElementsByTagName("path").item(0);
+         assertEquals("M6.7,6.7 A16.0,16.0 0 0 1 18.0,2.0 L82.0,2.0 A16.0,16.0 0 0 1 93.3,6.7",
+            path.getAttribute("d"));
+      } finally {
+         file.delete();
+      }
+   }
+
+   @Test
+   public void exportsExactDashArrayMarkup() throws Exception {
+      Supplier<Region> supplier = () -> region(null,
+         sides(CornerRadii.EMPTY, new BorderWidths(5), BorderStrokeStyle.DASHED));
+      File file = File.createTempFile("dash-array", ".svg");
+      try {
+         JFXInvoker.getInstance().invokeBlocking(() -> export(supplier.get(), file));
+         Element line = (Element) DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+            .getElementsByTagName("line").item(0);
+         assertEquals("stroke:rgb(255,0,0);stroke-width:5.0;fill:none;stroke-dasharray:10.0,10.0;stroke-dashoffset:6.0;",
+            line.getAttribute("style"));
+      } finally {
+         file.delete();
+      }
+   }
+
+   // A border on a custom -fx-shape strokes the outline only; SVG fills a path black by default
+   @Test
+   public void exportsShapeBorderStrokeOnly() throws Exception {
+      Supplier<Region> supplier = () -> shapeRegion();
+      File file = File.createTempFile("shape-border", ".svg");
+      try {
+         JFXInvoker.getInstance().invokeBlocking(() -> export(supplier.get(), file));
+         Element path = (Element) DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+            .getElementsByTagName("path").item(0);
+         assertEquals("M10,10 L90,10 L50,70 Z", path.getAttribute("d"));
+         assertEquals("stroke:rgb(0,0,0);stroke-width:3.0;fill:none;", path.getAttribute("style"));
+      } finally {
+         file.delete();
       }
    }
 
@@ -174,6 +246,19 @@ public class SVGConverterRegionSidesTest {
       if (stroke != null) {
          region.setBorder(new Border(stroke));
       }
+      return region;
+   }
+
+   // A region with a triangle -fx-shape, not scaled, and a 3 px black SOLID border
+   private static Region shapeRegion() {
+      Region region = new Region();
+      region.resize(100, 60);
+      SVGPath shape = new SVGPath();
+      shape.setContent("M10,10 L90,10 L50,70 Z");
+      region.shapeProperty().set(shape);
+      region.setScaleShape(false);
+      region.setBorder(new Border(new BorderStroke(Color.BLACK, BorderStrokeStyle.SOLID,
+         CornerRadii.EMPTY, new BorderWidths(3))));
       return region;
    }
 }
