@@ -312,6 +312,38 @@ public class SVGConverterAlphaTest {
    }
 
    @Test
+   public void loaderInheritsStrokeOpacityFromNestedGroup() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<g stroke-opacity=\"0.5\"><g><rect stroke=\"rgb(0,0,0)\" width=\"10\" height=\"10\"/></g></g></svg>",
+         node -> {
+            Shape shape = shapeAt((Group) node, 2);
+            assertEquals(0.5, ((Color) shape.getStroke()).getOpacity(), 0.01);
+         });
+   }
+
+   @Test
+   public void loaderInheritsFillOpacityFromNestedGroup() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<g fill-opacity=\"0.5\"><g><rect fill=\"rgb(0,0,0)\" width=\"10\" height=\"10\"/></g></g></svg>",
+         node -> {
+            Shape shape = shapeAt((Group) node, 2);
+            assertEquals(0.5, ((Color) shape.getFill()).getOpacity(), 0.01);
+         });
+   }
+
+   @Test
+   public void loaderNestedOwnOpacityAttributeBeatsInherited() throws Exception {
+      assertLoaderShape("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">"
+         + "<g stroke-opacity=\"0.5\"><g><rect stroke=\"rgb(255,0,0)\" stroke-opacity=\"0.8\""
+         + " width=\"10\" height=\"10\"/></g></g></svg>", node -> {
+            Shape shape = shapeAt((Group) node, 2);
+            Color stroke = (Color) shape.getStroke();
+            assertEquals(1.0, stroke.getRed(), 0.01);
+            assertEquals(0.8, stroke.getOpacity(), 0.01);
+         });
+   }
+
+   @Test
    public void exportsLinearGradientStopsAsOpaqueColorWithOpacity() throws Exception {
       Rectangle rectangle = new Rectangle(10, 10, 40, 30);
       rectangle.setFill(new LinearGradient(0, 0, 1, 0, true, CycleMethod.NO_CYCLE,
@@ -352,6 +384,7 @@ public class SVGConverterAlphaTest {
    }
 
    @Test
+   @SuppressWarnings("deprecation")
    public void convertsDisabledAwareColors() {
       assertEquals("rgba(200,40,40,0.25)", Utilities.convertColor(FILL, false, 0));
       assertEquals("rgb(200,40,40)", Utilities.convertOpaqueColor(FILL));
@@ -375,7 +408,14 @@ public class SVGConverterAlphaTest {
    }
 
    private static Shape firstShape(Group group) {
-      Node node = group.getChildrenUnmodifiable().get(0);
+      return shapeAt(group, 1);
+   }
+
+   private static Shape shapeAt(Group group, int depth) {
+      Node node = group;
+      for (int i = 0; i < depth; i++) {
+         node = ((Group) node).getChildrenUnmodifiable().get(0);
+      }
       assertTrue(node instanceof Shape);
       return (Shape) node;
    }

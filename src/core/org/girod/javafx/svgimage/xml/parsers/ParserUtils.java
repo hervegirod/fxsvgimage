@@ -819,6 +819,8 @@ public class ParserUtils implements SVGTags {
             case FILL:
             case STROKE_WIDTH:
             case CLASS:
+            case FILL_OPACITY:
+            case STROKE_OPACITY:
                if (!childNode.hasAttribute(entry.getKey())) {
                   childNode.addAttribute(entry.getKey(), entry.getValue());
                }

@@ -141,7 +141,11 @@ public class Utilities implements CSSProperties {
     * @param isDisabled true if the color must be a fisabled color (with gray scale)
     * @param grayScale the gray scale
     * @return the rgb() or rgba() string
+    * @deprecated the SVG exporter writes an opaque rgb() color with a separate two-decimal opacity
+    * attribute; use {@link #convertOpaqueColor(Color)} together with {@link #formatOpacity(double)}
+    * instead
     */
+   @Deprecated
    public static String convertColor(Color color, boolean isDisabled, int grayScale) {
       if (isDisabled && grayScale > 0) {
          int red = (int) (255 * color.getRed());
