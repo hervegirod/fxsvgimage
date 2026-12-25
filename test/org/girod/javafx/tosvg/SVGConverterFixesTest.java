@@ -83,6 +83,18 @@ public class SVGConverterFixesTest {
       assertEquals("30.2", point.getAttribute("z"));
    }
 
+   // A non-finite light value must not abort the export
+   @Test
+   public void exportsAnInfiniteLightValue() throws Exception {
+      Document document = export(() -> {
+         Rectangle rectangle = new Rectangle(10, 10, 20, 20);
+         rectangle.setEffect(new Lighting(new Light.Point(Double.POSITIVE_INFINITY, 20, 30, Color.WHITE)));
+         return rectangle;
+      });
+      Element point = (Element) document.getElementsByTagName("fePointLight").item(0);
+      assertEquals("Infinity", point.getAttribute("x"));
+   }
+
    // The loader blends the lighting with the source graphic
    private static Lighting findLighting(Effect effect) {
       if (effect instanceof Lighting) {

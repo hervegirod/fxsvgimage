@@ -175,8 +175,12 @@ public class FilterConstructor {
       return lightingNode;
    }
 
-   // The shared attribute formatter rounds to one decimal place; light values are written at full precision
+   // The shared attribute formatter rounds to one decimal place; light values are written at full
+   // precision. Non-finite values fall back to Double.toString, as BigDecimal.valueOf throws for them
    private static String exact(double value) {
+      if (!Double.isFinite(value)) {
+         return Double.toString(value);
+      }
       return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
    }
 
