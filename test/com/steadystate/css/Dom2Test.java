@@ -21,6 +21,8 @@ import java.io.Reader;
 
 import org.junit.Assert;
 import org.junit.Test;
+import org.junit.Before;
+import org.junit.After;
 import org.w3c.css.sac.InputSource;
 import org.w3c.dom.css.CSSFontFaceRule;
 import org.w3c.dom.css.CSSImportRule;
@@ -31,6 +33,7 @@ import org.w3c.dom.css.CSSStyleSheet;
 
 import com.steadystate.css.parser.CSSOMParser;
 import com.steadystate.css.parser.CSSVersion;
+import com.steadystate.css.parser.ParserConfiguration;
 import com.steadystate.css.parser.SACParserCSS2;
 
 /**
@@ -40,6 +43,18 @@ import com.steadystate.css.parser.SACParserCSS2;
  * @author rbri
  */
 public class Dom2Test {
+    private short previousVersion;
+
+    @Before
+    public void selectCss2ForDomMutations() {
+        previousVersion = ParserConfiguration.getInstance().getVersion();
+        ParserConfiguration.getInstance().setVersion(CSSVersion.CSS2);
+    }
+
+    @After
+    public void restoreDefaultParser() {
+        ParserConfiguration.getInstance().setVersion(previousVersion);
+    }
 
     @Test
     public void test() throws Exception {
@@ -51,7 +66,7 @@ public class Dom2Test {
 
         // set CSS2 parser because this test contains test for features
         // no longer supported by CSS21new SACParserCSS2(
-        final CSSOMParser parser = new CSSOMParser(CSSVersion.CSS2);
+        final CSSOMParser parser = new CSSOMParser(new SACParserCSS2());
         final ErrorHandler errorHandler = new ErrorHandler();
         parser.setErrorHandler(errorHandler);
         final CSSStyleSheet stylesheet = parser.parseStyleSheet(source, null, null);
