@@ -59,12 +59,14 @@ import javafx.scene.shape.FillRule;
 import javafx.scene.shape.Shape;
 import javafx.scene.text.Text;
 import org.girod.javafx.svgimage.GlobalConfig;
+import org.girod.javafx.svgimage.LoaderContext;
 import static org.girod.javafx.svgimage.xml.parsers.SVGTags.CLASS;
 import static org.girod.javafx.svgimage.xml.parsers.SVGTags.FILL;
 import static org.girod.javafx.svgimage.xml.parsers.SVGTags.STROKE;
 import static org.girod.javafx.svgimage.xml.parsers.SVGTags.STROKE_WIDTH;
 import static org.girod.javafx.svgimage.xml.parsers.SVGTags.STYLE;
 import org.girod.javafx.svgimage.xml.specs.FilterSpec;
+import org.girod.javafx.svgimage.xml.specs.Styles;
 import org.girod.javafx.svgimage.Viewbox;
 import org.girod.javafx.svgimage.Viewport;
 import org.girod.javafx.svgimage.xml.builders.TextHBox;
@@ -83,6 +85,10 @@ public class ParserUtils implements SVGTags {
    private static final Pattern FONT_SIZE_PAT = Pattern.compile("(\\d+\\.?\\d*)([a-z]+)?");
    private static final Pattern URL_PAT = Pattern.compile("url\\('?([^']+)'?\\)");
    private static final Pattern IMG_URL = Pattern.compile("data:image/(\\w+);base64,([^ ]+)\\s*");
+   /**
+    * The paint properties resolved from the parent node when propagating style attributes.
+    */
+   private static final String[] RESOLVED_PROPERTIES = {FILL, STROKE, STROKE_WIDTH, FILL_OPACITY, STROKE_OPACITY};
 
    private ParserUtils() {
    }
@@ -799,29 +805,192 @@ public class ParserUtils implements SVGTags {
    }
 
    /**
-    * Propagate style attributes from a parent to a child node.
+    * Resolve the inherited style attributes of a node and of its descendants. The resolution walks
+    * the tree from the root node, so the value resolved for a node is already available when its
+    * children are resolved.
+    *
+    * @param xmlNode the node to resolve
+    * @param context the loader context
+    */
+   public static void resolveInheritedStyles(XMLNode xmlNode, LoaderContext context) {
+      for (XMLNode childNode : xmlNode.getChildren()) {
+         propagateStyleAttributes(xmlNode, childNode, context);
+         resolveInheritedStyles(childNode, context);
+      }
+   }
+
+   /**
+    * Propagate style attributes from a parent to a child node. The class attribute is copied as is
+    * and marked as copied: a copied attribute is an inherited value, not a declaration of the child
+    * node. The fill, stroke, stroke width, fill opacity and stroke opacity attributes are resolved
+    * from the parent node, taking the style declaration of the parent first, then the style class
+    * rules of the parent, then the attribute of the parent, so the child node receives an effective
+    * value instead of a raw one. The child node keeps its own declarations, and a literal inherit
+    * value is replaced by the value resolved from the parent node. A declaration of the child set
+    * to inherit has the highest precedence: the attribute of the child is overwritten with the
+    * value resolved from the parent node, whether the attribute is its own or copied, and it is
+    * removed when the parent node resolves no value, so that the default value applies.
+    *
+    * @param parentNode the parent node
+    * @param childNode the child node
+    * @param context the loader context, may be null
+    */
+   public static void propagateStyleAttributes(XMLNode parentNode, XMLNode childNode, LoaderContext context) {
+      if (childNode.getName().equals(TSPAN)) {
+         return;
+      }
+      if (!childNode.hasAttribute(CLASS) && parentNode.hasAttribute(CLASS)) {
+         childNode.addCopiedAttribute(CLASS, parentNode.getAttributeValue(CLASS));
+      }
+      for (String property : RESOLVED_PROPERTIES) {
+         String value = resolveInheritedValue(parentNode, context, property);
+         if (value == null) {
+            if (styleInherits(getOwnStyleAttributeValue(childNode), property)) {
+               childNode.removeAttribute(property);
+            }
+            continue;
+         }
+         if (childNode.hasAttribute(property)) {
+            String childValue = childNode.getAttributeValue(property);
+            if (childValue.equals(INHERIT)) {
+               childNode.addAttribute(property, value);
+            } else if ((childNode.isAttributeCopied(property)
+               && getStylePropertyValue(getOwnStyleAttributeValue(childNode), property) == null)
+               || styleInherits(getOwnStyleAttributeValue(childNode), property)) {
+               childNode.addAttribute(property, value);
+            }
+         } else {
+            childNode.addAttribute(property, value);
+         }
+      }
+   }
+
+   /**
+    * Propagate style attributes from a parent to a child node, without style class resolution.
     *
     * @param parentNode the parent node
     * @param childNode the child node
     */
    public static void propagateStyleAttributes(XMLNode parentNode, XMLNode childNode) {
-      if (childNode.getName().equals(TSPAN)) {
-         return;
+      propagateStyleAttributes(parentNode, childNode, null);
+   }
+
+   /**
+    * Resolve the effective value of a property for a node: the style declaration of the node first,
+    * then the style class rules of the node, then the attribute of the node. A style declaration set
+    * to inherit skips the class rules: the attribute of the node already holds the value resolved
+    * from the parent node.
+    *
+    * @param xmlNode the node
+    * @param context the loader context, may be null
+    * @param property the property name
+    * @return the resolved value, or null if the node has no effective value for the property
+    */
+   private static String resolveInheritedValue(XMLNode xmlNode, LoaderContext context, String property) {
+      String value = getStylePropertyValue(getOwnStyleAttributeValue(xmlNode), property);
+      if (value != null) {
+         return value;
       }
-      Iterator<Map.Entry<String, String>> it = parentNode.getAttributes().entrySet().iterator();
-      while (it.hasNext()) {
-         Map.Entry<String, String> entry = it.next();
-         switch (entry.getKey()) {
-            case STYLE:
-            case STROKE:
-            case FILL:
-            case STROKE_WIDTH:
-            case CLASS:
-               if (!childNode.hasAttribute(entry.getKey())) {
-                  childNode.addAttribute(entry.getKey(), entry.getValue());
+      Styles svgStyle = (context != null) ? context.svgStyle : null;
+      if (svgStyle != null && !styleInherits(getOwnStyleAttributeValue(xmlNode), property)) {
+         if (!xmlNode.hasAttribute(CLASS)) {
+            value = rulePropertyValue(svgStyle.getRule(xmlNode.getName()), property);
+            if (value != null) {
+               return value;
+            }
+         } else if (!xmlNode.isAttributeCopied(CLASS)) {
+            StringTokenizer tokenizer = new StringTokenizer(xmlNode.getAttributeValue(CLASS), " ");
+            while (tokenizer.hasMoreTokens()) {
+               String styleClass = tokenizer.nextToken();
+               if (svgStyle.hasRule(styleClass)) {
+                  value = rulePropertyValue(svgStyle.getRule(styleClass), property);
+                  if (value != null) {
+                     return value;
+                  }
                }
+            }
          }
       }
+      if (xmlNode.hasAttribute(property)) {
+         value = xmlNode.getAttributeValue(property);
+         if (!value.equals(INHERIT)) {
+            return value;
+         }
+         XMLNode parentNode = xmlNode.getParent();
+         if (parentNode != null) {
+            return resolveInheritedValue(parentNode, context, property);
+         }
+      }
+      return null;
+   }
+
+   /**
+    * Return the value of a property of a style class rule. A rule stores fill none and stroke none
+    * as a null color; it resolves to NONE, as a rule applied to the element itself sets no paint
+    * for a null color.
+    *
+    * @param rule the style class rule, may be null
+    * @param property the property name
+    * @return the value of the property as a string, or null if the rule does not set the property
+    *    or the value cannot be expressed as a string
+    */
+   private static String rulePropertyValue(Styles.Rule rule, String property) {
+      if (rule == null) {
+         return null;
+      }
+      Styles.Property propertyDefinition = rule.getProperties().get(property);
+      if (propertyDefinition == null) {
+         return null;
+      }
+      Object value = propertyDefinition.value;
+      if (value == null && (property.equals(FILL) || property.equals(STROKE))) {
+         return NONE;
+      }
+      if (value instanceof Color || value instanceof Double) {
+         return value.toString();
+      }
+      return null;
+   }
+
+   /**
+    * Return the style attribute of a node if the node declares it. A style attribute copied from
+    * the parent node is an inherited value, not a declaration of the node, and is not returned.
+    *
+    * @param xmlNode the XML node
+    * @return the style attribute declared by the node, or null
+    */
+   public static String getOwnStyleAttributeValue(XMLNode xmlNode) {
+      if (xmlNode.hasAttribute(STYLE) && !xmlNode.isAttributeCopied(STYLE)) {
+         return xmlNode.getAttributeValue(STYLE);
+      }
+      return null;
+   }
+
+   /**
+    * Return the value of a property in a style declaration. A declaration whose value is inherit
+    * does not set the property: the value is inherited, and the caller falls back to the class
+    * rules and the attribute of the node.
+    *
+    * @param styles the style declaration, may be null
+    * @param property the property name
+    * @return the value of the property, or null if the declaration does not set the property
+    */
+   public static String getStylePropertyValue(String styles, String property) {
+      if (styles == null) {
+         return null;
+      }
+      StringTokenizer tokenizer = new StringTokenizer(styles, ";");
+      while (tokenizer.hasMoreTokens()) {
+         String style = tokenizer.nextToken();
+         int index = style.indexOf(':');
+         if (index >= 0 && style.substring(0, index).trim().equals(property)) {
+            String value = style.substring(index + 1).trim();
+            if (!value.isEmpty() && !value.equals(INHERIT)) {
+               return value;
+            }
+         }
+      }
+      return null;
    }
 
    /**
@@ -854,6 +1023,24 @@ public class ParserUtils implements SVGTags {
     * @param elementNode the element node
     */
    public static void setOpacity(Node node, ElementNode elementNode) {
+      setOpacity(node, elementNode, null);
+   }
+
+   /**
+    * Apply opacity, fill opacity and stroke opacity attributes to a node. The fill and stroke opacity
+    * attributes are natively inherited, and are skipped when the style declaration of the node or one
+    * of the style class rules of the node already sets the property, so that an attribute value cannot
+    * multiply a value coming from a style. A declaration set to inherit applies the attribute,
+    * whatever the class rules say: the value resolved from the parent node is in it.
+    * A style or a class rule copied from an ancestor does not skip the attribute: the inherited value
+    * is resolved into the attribute by
+    * {@link #propagateStyleAttributes(XMLNode, XMLNode, LoaderContext)}.
+    *
+    * @param node the JavaFX node
+    * @param elementNode the element node
+    * @param context the loader context, may be null
+    */
+   public static void setOpacity(Node node, ElementNode elementNode, LoaderContext context) {
       if (elementNode instanceof XMLNode) {
          XMLNode xmlNode = (XMLNode) elementNode;
          if (xmlNode.hasAttribute(OPACITY)) {
@@ -863,21 +1050,119 @@ public class ParserUtils implements SVGTags {
                node.setOpacity(opacity);
             }
          }
-         if (xmlNode.hasAttribute(FILL_OPACITY) && node instanceof Shape) {
-            String fillOpacityS = xmlNode.getAttributeValue(FILL_OPACITY);
-            double fillOpacity = ParserUtils.parseOpacity(fillOpacityS);
-            if (fillOpacity >= 0) {
-               ParserUtils.setFillOpacity(node, fillOpacity);
+         if (node instanceof Shape) {
+            String ownStyles = getOwnStyleAttributeValue(xmlNode);
+            if (styleInherits(ownStyles, FILL_OPACITY)
+               || (!styleSetsProperty(ownStyles, FILL_OPACITY) && !classSetsProperty(xmlNode, context, FILL_OPACITY))) {
+               String fillOpacityS = NativeInheritance.getAttributeValue(xmlNode, FILL_OPACITY);
+               if (fillOpacityS != null) {
+                  double fillOpacity = ParserUtils.parseOpacity(fillOpacityS);
+                  if (fillOpacity >= 0) {
+                     ParserUtils.setFillOpacity(node, fillOpacity);
+                  }
+               }
             }
-         }
-         if (xmlNode.hasAttribute(STROKE_OPACITY) && node instanceof Shape) {
-            String strokeOpacityS = xmlNode.getAttributeValue(STROKE_OPACITY);
-            double strokeOpacity = ParserUtils.parseOpacity(strokeOpacityS);
-            if (strokeOpacity >= 0) {
-               ParserUtils.setStrokeOpacity(node, strokeOpacity);
+            if (styleInherits(ownStyles, STROKE_OPACITY)
+               || (!styleSetsProperty(ownStyles, STROKE_OPACITY) && !classSetsProperty(xmlNode, context, STROKE_OPACITY))) {
+               String strokeOpacityS = NativeInheritance.getAttributeValue(xmlNode, STROKE_OPACITY);
+               if (strokeOpacityS != null) {
+                  double strokeOpacity = ParserUtils.parseOpacity(strokeOpacityS);
+                  if (strokeOpacity >= 0) {
+                     ParserUtils.setStrokeOpacity(node, strokeOpacity);
+                  }
+               }
             }
          }
       }
+   }
+
+   /**
+    * Return true if a style declaration sets a property. A declaration whose value is inherit does
+    * not set the property: the value is inherited.
+    *
+    * @param styles the style declaration, may be null
+    * @param property the property name
+    * @return true if the style sets the property
+    */
+   private static boolean styleSetsProperty(String styles, String property) {
+      if (styles == null) {
+         return false;
+      }
+      StringTokenizer tokenizer = new StringTokenizer(styles, ";");
+      while (tokenizer.hasMoreTokens()) {
+         String style = tokenizer.nextToken();
+         int index = style.indexOf(':');
+         if (index >= 0 && style.substring(0, index).trim().equals(property)) {
+            String value = style.substring(index + 1).trim();
+            if (!value.equals(INHERIT)) {
+               return true;
+            }
+         }
+      }
+      return false;
+   }
+
+   /**
+    * Return true if a style declaration sets a property to inherit. Such a declaration has the
+    * highest precedence: the value is the one resolved from the parent node, whatever the
+    * attribute or the class rules of the node say.
+    *
+    * @param styles the style declaration, may be null
+    * @param property the property name
+    * @return true if the style declares the property as inherit
+    */
+   private static boolean styleInherits(String styles, String property) {
+      if (styles == null) {
+         return false;
+      }
+      StringTokenizer tokenizer = new StringTokenizer(styles, ";");
+      while (tokenizer.hasMoreTokens()) {
+         String style = tokenizer.nextToken();
+         int index = style.indexOf(':');
+         if (index >= 0 && style.substring(0, index).trim().equals(property)) {
+            String value = style.substring(index + 1).trim();
+            if (value.equals(INHERIT)) {
+               return true;
+            }
+         }
+      }
+      return false;
+   }
+
+   /**
+    * Return true if a style class rule of the node sets a property. As in
+    * {@link org.girod.javafx.svgimage.xml.builders.SVGStyleBuilder}, the default style class of a node
+    * without a class attribute is its tag name. A class attribute copied from the parent node is an
+    * inherited value, not a declaration of the node: it does not set a property of the node.
+    *
+    * @param xmlNode the XML node
+    * @param context the loader context, may be null
+    * @param property the property name
+    * @return true if a class rule of the node sets the property
+    */
+   private static boolean classSetsProperty(XMLNode xmlNode, LoaderContext context, String property) {
+      if (context == null || context.svgStyle == null) {
+         return false;
+      }
+      Styles svgStyle = context.svgStyle;
+      if (xmlNode.hasAttribute(CLASS)) {
+         if (xmlNode.isAttributeCopied(CLASS)) {
+            return false;
+         }
+         StringTokenizer tokenizer = new StringTokenizer(xmlNode.getAttributeValue(CLASS), " ");
+         while (tokenizer.hasMoreTokens()) {
+            String styleClass = tokenizer.nextToken();
+            if (svgStyle.hasRule(styleClass) && svgStyle.getRule(styleClass).getProperties().containsKey(property)) {
+               return true;
+            }
+         }
+      } else {
+         String styleClass = xmlNode.getName();
+         if (svgStyle.hasRule(styleClass) && svgStyle.getRule(styleClass).getProperties().containsKey(property)) {
+            return true;
+         }
+      }
+      return false;
    }
 
    /**

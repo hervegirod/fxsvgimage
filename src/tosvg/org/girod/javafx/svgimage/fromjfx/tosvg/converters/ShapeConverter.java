@@ -242,15 +242,6 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
       }
    }
 
-   private void setOpacity(Paint paint, XMLNode node) {
-      if (paint instanceof Color) {
-         Color color = (Color) paint;
-         if (color.getOpacity() != 1) {
-            node.addAttribute("opacity", Utilities.formatOpacity(color));
-         }
-      }
-   }
-
    private void setStroke(Paint paint, XMLNode node) {
       if (paint instanceof Color) {
          String colS = Utilities.convertOpaqueColor((Color) paint);
@@ -276,7 +267,7 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
          }
          addFilter(node, shape);
          setLineStroke(shape, buf);
-         setOpacity(paint, node);
+         setStrokeOpacity(paint, node);
       } else if (shape instanceof Rectangle) {
          Rectangle rect = (Rectangle) shape;
          Paint paint = getStrokePaint();
@@ -325,7 +316,7 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
          addFilter(node, shape);
          node.addAttribute("fill", "none");
          setLineStroke(shape, buf);
-         setOpacity(paint, node);
+         setStrokeOpacity(paint, node);
       } else if (shape instanceof Polygon) {
          Paint paint = getStrokePaint();
          if (paint instanceof Color) {
@@ -383,7 +374,7 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
          Bounds bounds = shape.getBoundsInLocal();
          addFill(node, bounds.getWidth(), bounds.getHeight(), paint, buf);
          addFilter(node, shape);
-         setOpacity(paint, node);
+         setFillOpacity(paint, node);
          Text text = (Text) shape;
          addFontStyle(text, buf);
       }
