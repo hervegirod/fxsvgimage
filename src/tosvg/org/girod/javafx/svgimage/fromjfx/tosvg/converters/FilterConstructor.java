@@ -143,13 +143,25 @@ public class FilterConstructor {
       lightingNode.addAttribute("surfaceScale", lighting.getSurfaceScale());
       String colorS = Utilities.convertColor(lighting.getLight().getColor());
       Light light = lighting.getLight();
-      if (light instanceof Light.Point) {
+      // Light.Spot extends Light.Point, so it must be tested first
+      if (light instanceof Light.Spot) {
+         XMLNode spotLightNode = new XMLNode("feSpotLight");
+         lightingNode.addChild(spotLightNode);
+         Light.Spot spotLight = (Light.Spot) light;
+         spotLightNode.addAttribute("x", exact(spotLight.getX()));
+         spotLightNode.addAttribute("y", exact(spotLight.getY()));
+         spotLightNode.addAttribute("z", exact(spotLight.getZ()));
+         spotLightNode.addAttribute("pointsAtX", exact(spotLight.getPointsAtX()));
+         spotLightNode.addAttribute("pointsAtY", exact(spotLight.getPointsAtY()));
+         spotLightNode.addAttribute("pointsAtZ", exact(spotLight.getPointsAtZ()));
+         spotLightNode.addAttribute("specularExponent", exact(spotLight.getSpecularExponent()));
+      } else if (light instanceof Light.Point) {
          XMLNode pointLightNode = new XMLNode("fePointLight");
          lightingNode.addChild(pointLightNode);
          Light.Point pointLight = (Light.Point) light;
-         pointLightNode.addAttribute("x", (int) pointLight.getX());
-         pointLightNode.addAttribute("y", (int) pointLight.getY());
-         pointLightNode.addAttribute("z", (int) pointLight.getZ());
+         pointLightNode.addAttribute("x", exact(pointLight.getX()));
+         pointLightNode.addAttribute("y", exact(pointLight.getY()));
+         pointLightNode.addAttribute("z", exact(pointLight.getZ()));
       } else if (light instanceof Light.Distant) {
          XMLNode distantLightNode = new XMLNode("feDistantLight");
          lightingNode.addChild(distantLightNode);
@@ -158,20 +170,18 @@ public class FilterConstructor {
          int elevation = (int) distantLight.getElevation();
          distantLightNode.addAttribute("azimuth", azimuth);
          distantLightNode.addAttribute("elevation", elevation);
-      } else if (light instanceof Light.Spot) {
-         XMLNode spotLightNode = new XMLNode("feSpotLight");
-         lightingNode.addChild(spotLightNode);
-         Light.Spot spotLight = (Light.Spot) light;
-         spotLightNode.addAttribute("x", (int) spotLight.getX());
-         spotLightNode.addAttribute("y", (int) spotLight.getY());
-         spotLightNode.addAttribute("z", (int) spotLight.getZ());
-         spotLightNode.addAttribute("pointsAtX", (int) spotLight.getPointsAtX());
-         spotLightNode.addAttribute("pointsAtY", (int) spotLight.getPointsAtY());
-         spotLightNode.addAttribute("pointsAtY", (int) spotLight.getPointsAtZ());
-         spotLightNode.addAttribute("specularExponent", (int) spotLight.getSpecularExponent());
       }
       lightingNode.addAttribute("lighting-color", colorS);
       return lightingNode;
+   }
+
+   // The shared attribute formatter rounds to one decimal place; light values are written at full
+   // precision. Non-finite values fall back to Double.toString, as BigDecimal.valueOf throws for them
+   private static String exact(double value) {
+      if (!Double.isFinite(value)) {
+         return Double.toString(value);
+      }
+      return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
    }
 
    private void createGaussianBlur(XMLNode filterNode, GaussianBlur blur) {
