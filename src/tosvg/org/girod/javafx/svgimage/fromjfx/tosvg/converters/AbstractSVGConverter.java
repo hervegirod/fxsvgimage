@@ -406,7 +406,7 @@ public abstract class AbstractSVGConverter implements CSSProperties, NodeSVGConv
    protected void addStroke(Paint paint, StringBuilder buf) {
       if (paint instanceof Color) {
          Color color = (Color) paint;
-         String colS = Utilities.convertColor(color);
+         String colS = Utilities.convertOpaqueColor(color);
          buf.append("stroke:").append(colS).append(";");
       } else {
          buf.append("stroke:none;");
@@ -425,7 +425,7 @@ public abstract class AbstractSVGConverter implements CSSProperties, NodeSVGConv
    protected void addFill(XMLNode node, double dstWidth, double dstHeight, Paint paint, StringBuilder buf) {
       if (paint instanceof Color) {
          Color color = (Color) paint;
-         String colS = Utilities.convertColor(color);
+         String colS = Utilities.convertOpaqueColor(color);
          node.addAttribute("fill", colS);
       } else if (paint instanceof LinearGradient) {
          delegate.applyFillGradient(node, (LinearGradient) paint);
@@ -449,7 +449,8 @@ public abstract class AbstractSVGConverter implements CSSProperties, NodeSVGConv
    }
 
    /**
-    * Set the stroke opacity attribute on the SVG node when applicable.
+    * Set the stroke opacity attribute on the SVG node when applicable. The attribute is omitted when
+    * the paint is opaque, including when its alpha rounds up to 1.00 at the exported precision.
     *
     * @param paint the stroke paint
     * @param node the SVG node to update
@@ -457,14 +458,16 @@ public abstract class AbstractSVGConverter implements CSSProperties, NodeSVGConv
    protected void setStrokeOpacity(Paint paint, XMLNode node) {
       if (paint instanceof Color) {
          Color color = (Color) paint;
-         if (color.getOpacity() != 1) {
-            node.addAttribute("stroke-opacity", color.getOpacity());
+         String opacityS = Utilities.formatOpacity(color);
+         if (!opacityS.equals("1.00")) {
+            node.addAttribute("stroke-opacity", opacityS);
          }
       }
    }
 
    /**
-    * Set the fill opacity attribute on the SVG node when applicable.
+    * Set the fill opacity attribute on the SVG node when applicable. The attribute is omitted when
+    * the paint is opaque, including when its alpha rounds up to 1.00 at the exported precision.
     *
     * @param paint the fill paint
     * @param node the SVG node to update
@@ -472,8 +475,9 @@ public abstract class AbstractSVGConverter implements CSSProperties, NodeSVGConv
    protected void setFillOpacity(Paint paint, XMLNode node) {
       if (paint instanceof Color) {
          Color color = (Color) paint;
-         if (color.getOpacity() != 1) {
-            node.addAttribute("fill-opacity", color.getOpacity());
+         String opacityS = Utilities.formatOpacity(color);
+         if (!opacityS.equals("1.00")) {
+            node.addAttribute("fill-opacity", opacityS);
          }
       }
    }

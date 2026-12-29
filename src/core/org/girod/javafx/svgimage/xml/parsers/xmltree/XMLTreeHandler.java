@@ -38,7 +38,6 @@ import java.util.List;
 import java.util.Stack;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.girod.javafx.svgimage.xml.parsers.ParserUtils;
 import org.xml.sax.Attributes;
 import org.xml.sax.SAXException;
 import org.xml.sax.ext.DefaultHandler2;
@@ -227,10 +226,6 @@ public class XMLTreeHandler extends DefaultHandler2 {
             }
          }
          childNode.addAttribute(attrname, attrvalue);
-      }
-      if (node != null) {
-         // Propagate style attributes from parent nodes to child nodes
-         ParserUtils.propagateStyleAttributes(node, childNode);
       }
       nodes.push(childNode);
       node = childNode;

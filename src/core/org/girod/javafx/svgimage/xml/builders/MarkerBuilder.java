@@ -415,7 +415,7 @@ public class MarkerBuilder implements SVGTags {
                Node node = it2.next();
                group.getChildren().add(node);
                SVGStyleBuilder.setNodeStyle(markerContext, node, childNode, context, viewport);
-               ParserUtils.setOpacity(node, xmlNode);
+               ParserUtils.setOpacity(node, xmlNode, context);
                TransformUtils.setTransforms(node, childNode, viewport);
             }
          }

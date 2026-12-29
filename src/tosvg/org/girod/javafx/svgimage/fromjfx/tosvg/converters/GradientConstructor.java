@@ -36,6 +36,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Objects;
+import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import static javafx.scene.paint.CycleMethod.NO_CYCLE;
 import static javafx.scene.paint.CycleMethod.REFLECT;
@@ -124,8 +125,7 @@ public class GradientConstructor {
          gradientNode.addChild(stopNode);
          int offset = (int) (stop.getOffset() * 100d);
          stopNode.addAttribute("offset", offset + "%");
-         String colorS = Utilities.convertColor(stop.getColor(), isDisabled, grayScale);
-         stopNode.addAttribute("stop-color", colorS);
+         addStopColor(stopNode, stop.getColor(), isDisabled, grayScale);
       }
       gradientID++;
       linearGradientToId.put(key, gradientID);
@@ -173,12 +173,35 @@ public class GradientConstructor {
          gradientNode.addChild(stopNode);
          int offset = (int) (stop.getOffset() * 100d);
          stopNode.addAttribute("offset", offset + "%");
-         String colorS = Utilities.convertColor(stop.getColor());
-         stopNode.addAttribute("stop-color", colorS);
+         addStopColor(stopNode, stop.getColor(), false, -1);
       }
       gradientID++;
       radialGradientToId.put(gradient, gradientID);
       return gradientNode;
+   }
+
+   /**
+    * Add the stop-color and, when the stop is not opaque, the stop-opacity attributes to a stop node.
+    * The SVG 1.1 portable form of a translucent stop is an rgb() stop-color plus a separate
+    * stop-opacity, rather than an rgba() stop-color.
+    *
+    * @param stopNode the stop node
+    * @param color the stop color
+    * @param isDisabled true if the gradient must be shown with a gray scale
+    * @param grayScale the gray scale
+    */
+   private static void addStopColor(XMLNode stopNode, Color color, boolean isDisabled, int grayScale) {
+      stopNode.addAttribute("stop-color", Utilities.convertOpaqueColor(color));
+      double opacity;
+      if (isDisabled && grayScale > 0) {
+         opacity = (double) grayScale / 100d;
+      } else {
+         opacity = color.getOpacity();
+      }
+      String opacityS = Utilities.formatOpacity(opacity);
+      if (!opacityS.equals("1.00")) {
+         stopNode.addAttribute("stop-opacity", opacityS);
+      }
    }
    
    private static class LinearGradientKey {

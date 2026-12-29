@@ -40,9 +40,11 @@ import org.girod.javafx.svgimage.xml.specs.ExtendedFontPosture;
 import org.girod.javafx.svgimage.xml.parsers.xmltree.XMLNode;
 import org.girod.javafx.svgimage.xml.parsers.ParserUtils;
 import org.girod.javafx.svgimage.xml.parsers.LengthParser;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.StringTokenizer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -380,11 +382,76 @@ public class SVGStyleBuilder implements SVGTags {
          }
       }
 
+      String ownStyles = ParserUtils.getOwnStyleAttributeValue(xmlNode);
+      Set<String> skipProperties = getSkipProperties(xmlNode, ownStyles);
+
       if (xmlNode.hasAttribute(CLASS)) {
          String styleClasses = xmlNode.getAttributeValue(CLASS);
-         setStyleClass(node, styleClasses, context.svgStyle);
+         setStyleClass(node, styleClasses, context.svgStyle, skipProperties);
       } else {
-         setDefaultStyleClass(xmlNode, node, context.svgStyle);
+         setDefaultStyleClass(xmlNode, node, context.svgStyle, skipProperties);
+      }
+
+      if (ownStyles != null) {
+         StringTokenizer ownTokenizer = new StringTokenizer(ownStyles, ";");
+         while (ownTokenizer.hasMoreTokens()) {
+            String style = ownTokenizer.nextToken();
+            int index = style.indexOf(':');
+            if (index < 0) {
+               continue;
+            }
+            String styleName = style.substring(0, index).trim();
+            String styleValue = style.substring(index + 1).trim();
+            if (styleValue.equals(INHERIT)) {
+               // An inherit declaration is not a value: the inherited value is resolved into the
+               // attribute of the node by ParserUtils.propagateStyleAttributes.
+               continue;
+            }
+            switch (styleName) {
+               case FILL:
+                  if (node instanceof Shape) {
+                     Paint fill = ParserUtils.expressPaint(contextNode, context.gradients, styleValue);
+                     ((Shape) node).setFill(fill);
+                     if (markerContextR != null) {
+                        markerContextR.setContextFill(fill);
+                     }
+                  }
+                  break;
+               case STROKE:
+                  if (node instanceof Shape) {
+                     Paint stroke = ParserUtils.expressPaint(contextNode, context.gradients, styleValue);
+                     ((Shape) node).setStroke(stroke);
+                     if (markerContextR != null) {
+                        markerContextR.setContextStroke(stroke);
+                     }
+                  }
+                  break;
+               case STROKE_WIDTH:
+                  if (node instanceof Shape) {
+                     double strokeWidth = LengthParser.parseLineWidth(styleValue, viewport);
+                     ((Shape) node).setStrokeWidth(strokeWidth);
+                  }
+                  break;
+               case FILL_OPACITY:
+                  if (node instanceof Shape) {
+                     double fillOpacity = ParserUtils.parseOpacity(styleValue);
+                     if (fillOpacity >= 0) {
+                        ParserUtils.setFillOpacity(node, fillOpacity);
+                     }
+                  }
+                  break;
+               case STROKE_OPACITY:
+                  if (node instanceof Shape) {
+                     double strokeOpacity = ParserUtils.parseOpacity(styleValue);
+                     if (strokeOpacity >= 0) {
+                        ParserUtils.setStrokeOpacity(node, strokeOpacity);
+                     }
+                  }
+                  break;
+               default:
+                  break;
+            }
+         }
       }
 
       if (xmlNode.hasAttribute(CLIP_PATH) && context.clippingFactory != null) {
@@ -466,30 +533,6 @@ public class SVGStyleBuilder implements SVGTags {
                   }
                   break;
                }
-               case FILL:
-                  if (node instanceof Shape) {
-                     Paint fill = ParserUtils.expressPaint(contextNode, context.gradients, styleValue);
-                     ((Shape) node).setFill(fill);
-                     if (markerContextR != null) {
-                        markerContextR.setContextFill(fill);
-                     }
-                  }
-                  break;
-               case STROKE:
-                  if (node instanceof Shape) {
-                     Paint stroke = ParserUtils.expressPaint(contextNode, context.gradients, styleValue);
-                     ((Shape) node).setStroke(stroke);
-                     if (markerContextR != null) {
-                        markerContextR.setContextStroke(stroke);
-                     }
-                  }
-                  break;
-               case STROKE_WIDTH:
-                  if (node instanceof Shape) {
-                     double strokeWidth = LengthParser.parseLineWidth(styleValue, viewport);
-                     ((Shape) node).setStrokeWidth(strokeWidth);
-                  }
-                  break;
                case STROKE_DASHARRAY:
                   if (node instanceof Shape) {
                      applyDash(((Shape) node), styleValue, viewport);
@@ -523,24 +566,6 @@ public class SVGStyleBuilder implements SVGTags {
                   }
                   break;
                }
-               case FILL_OPACITY: {
-                  if (node instanceof Shape) {
-                     double fillOpacity = ParserUtils.parseOpacity(styleValue);
-                     if (fillOpacity >= 0) {
-                        ParserUtils.setFillOpacity(node, fillOpacity);
-                     }
-                  }
-                  break;
-               }
-               case STROKE_OPACITY: {
-                  if (node instanceof Shape) {
-                     double strokeOpacity = ParserUtils.parseOpacity(styleValue);
-                     if (strokeOpacity >= 0) {
-                        ParserUtils.setStrokeOpacity(node, strokeOpacity);
-                     }
-                  }
-                  break;
-               }               
                case TRANSFORM: {
                   List<Transform> transformList = TransformUtils.extractTransforms(styleValue, viewport);
                   if (!transformList.isEmpty()) {
@@ -637,24 +662,60 @@ public class SVGStyleBuilder implements SVGTags {
       }
    }
 
-   private static void setDefaultStyleClass(XMLNode xmlNode, Node node, Styles svgStyle) {
+   private static void setDefaultStyleClass(XMLNode xmlNode, Node node, Styles svgStyle, Set<String> skipProperties) {
       String styleClass = xmlNode.getName();
       if (svgStyle != null && svgStyle.hasRule(styleClass)) {
          Styles.Rule rule = svgStyle.getRule(styleClass);
-         rule.apply(node);
+         rule.apply(node, skipProperties);
       }
    }
 
-   private static void setStyleClass(Node node, String styleClasses, Styles svgStyle) {
+   private static void setStyleClass(Node node, String styleClasses, Styles svgStyle, Set<String> skipProperties) {
       StringTokenizer tok = new StringTokenizer(styleClasses, " ");
       while (tok.hasMoreTokens()) {
          String styleClass = tok.nextToken();
          node.getStyleClass().add(styleClass);
          if (svgStyle != null && svgStyle.hasRule(styleClass)) {
             Styles.Rule rule = svgStyle.getRule(styleClass);
-            rule.apply(node);
+            rule.apply(node, skipProperties);
          }
       }
+   }
+
+   /**
+    * Return the properties that a style class rule must not apply to a node. A property declared by
+    * the style attribute of the node is skipped because the style declaration takes precedence over
+    * the rule, a declaration set to inherit included: the value resolved from the parent node is
+    * applied from the attribute of the node and the rule must not override it. A property set by an
+    * attribute of the node is skipped when the class attribute was copied from a parent node: a
+    * copied class attribute carries an inherited value, which cannot override a value set by the
+    * node itself.
+    *
+    * @param xmlNode the XML node
+    * @param ownStyles the style attribute declared by the node, may be null
+    * @return the names of the properties to skip
+    */
+   private static Set<String> getSkipProperties(XMLNode xmlNode, String ownStyles) {
+      Set<String> skipProperties = new HashSet<>();
+      if (ownStyles != null) {
+         StringTokenizer tokenizer = new StringTokenizer(ownStyles, ";");
+         while (tokenizer.hasMoreTokens()) {
+            String style = tokenizer.nextToken();
+            int index = style.indexOf(':');
+            if (index >= 0) {
+               skipProperties.add(style.substring(0, index).trim());
+            }
+         }
+      }
+      if (xmlNode.isAttributeCopied(CLASS)) {
+         String[] properties = {FILL, STROKE, STROKE_WIDTH, FILL_OPACITY, STROKE_OPACITY, OPACITY};
+         for (String property : properties) {
+            if (xmlNode.hasAttribute(property)) {
+               skipProperties.add(property);
+            }
+         }
+      }
+      return skipProperties;
    }
 
    private static Effect expressFilter(Node node, String value, Map<String, FilterSpec> filterSpecs) {

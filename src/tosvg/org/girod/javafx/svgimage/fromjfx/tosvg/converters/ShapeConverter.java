@@ -242,18 +242,9 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
       }
    }
 
-   private void setOpacity(Paint paint, XMLNode node) {
-      if (paint instanceof Color) {
-         Color color = (Color) paint;
-         if (color.getOpacity() != 1) {
-            node.addAttribute("opacity", color.getOpacity());
-         }
-      }
-   }
-
    private void setStroke(Paint paint, XMLNode node) {
       if (paint instanceof Color) {
-         String colS = Utilities.convertColor((Color) paint);
+         String colS = Utilities.convertOpaqueColor((Color) paint);
          node.addAttribute("stroke", colS);
       }
    }
@@ -271,17 +262,17 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
       if (shape instanceof Line) {
          Paint paint = getStrokePaint();
          if (paint instanceof Color) {
-            String colS = Utilities.convertColor((Color) paint);
+            String colS = Utilities.convertOpaqueColor((Color) paint);
             node.addAttribute("stroke", colS);
          }
          addFilter(node, shape);
          setLineStroke(shape, buf);
-         setOpacity(paint, node);
+         setStrokeOpacity(paint, node);
       } else if (shape instanceof Rectangle) {
          Rectangle rect = (Rectangle) shape;
          Paint paint = getStrokePaint();
          if (paint instanceof Color) {
-            String colS = Utilities.convertColor((Color) paint);
+            String colS = Utilities.convertOpaqueColor((Color) paint);
             node.addAttribute("stroke", colS);
          }
          addFilter(node, shape);
@@ -294,7 +285,7 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
          Circle circle = (Circle) shape;
          Paint paint = getStrokePaint();
          if (paint instanceof Color) {
-            String colS = Utilities.convertColor((Color) paint);
+            String colS = Utilities.convertOpaqueColor((Color) paint);
             node.addAttribute("stroke", colS);
          }
          addFilter(node, shape);
@@ -307,7 +298,7 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
          Ellipse ellipse = (Ellipse) shape;
          Paint paint = getStrokePaint();
          if (paint instanceof Color) {
-            String colS = Utilities.convertColor((Color) paint);
+            String colS = Utilities.convertOpaqueColor((Color) paint);
             node.addAttribute("stroke", colS);
          }
          addFilter(node, shape);
@@ -319,17 +310,17 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
       } else if (shape instanceof Polyline) {
          Paint paint = getStrokePaint();
          if (paint instanceof Color) {
-            String colS = Utilities.convertColor((Color) paint);
+            String colS = Utilities.convertOpaqueColor((Color) paint);
             node.addAttribute("stroke", colS);
          }
          addFilter(node, shape);
          node.addAttribute("fill", "none");
          setLineStroke(shape, buf);
-         setOpacity(paint, node);
+         setStrokeOpacity(paint, node);
       } else if (shape instanceof Polygon) {
          Paint paint = getStrokePaint();
          if (paint instanceof Color) {
-            String colS = Utilities.convertColor((Color) paint);
+            String colS = Utilities.convertOpaqueColor((Color) paint);
             node.addAttribute("stroke", colS);
          }
          addFilter(node, shape);
@@ -342,7 +333,7 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
       } else if (shape instanceof SVGPath) {
          Paint paint = getStrokePaint();
          if (paint instanceof Color) {
-            String colS = Utilities.convertColor((Color) paint);
+            String colS = Utilities.convertOpaqueColor((Color) paint);
             node.addAttribute("stroke", colS);
          }
          addFilter(node, shape);
@@ -355,7 +346,7 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
       } else if (shape instanceof Path) {
          Paint paint = getStrokePaint();
          if (paint instanceof Color) {
-            String colS = Utilities.convertColor((Color) paint);
+            String colS = Utilities.convertOpaqueColor((Color) paint);
             node.addAttribute("stroke", colS);
          }
          addFilter(node, shape);
@@ -368,7 +359,7 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
       } else if (shape instanceof Arc) {
          Paint paint = getStrokePaint();
          if (paint instanceof Color) {
-            String colS = Utilities.convertColor((Color) paint);
+            String colS = Utilities.convertOpaqueColor((Color) paint);
             node.addAttribute("stroke", colS);
          }
          addFilter(node, shape);
@@ -383,7 +374,7 @@ public class ShapeConverter extends AbstractSVGConverter implements DefaultStrok
          Bounds bounds = shape.getBoundsInLocal();
          addFill(node, bounds.getWidth(), bounds.getHeight(), paint, buf);
          addFilter(node, shape);
-         setOpacity(paint, node);
+         setFillOpacity(paint, node);
          Text text = (Text) shape;
          addFontStyle(text, buf);
       }
