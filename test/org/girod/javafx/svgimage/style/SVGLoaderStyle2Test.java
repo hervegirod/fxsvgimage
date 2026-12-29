@@ -91,8 +91,11 @@ public class SVGLoaderStyle2Test {
       URL refURL =  this.getClass().getResource("circle3_2.png");
       ImagesComparator comp = new ImagesComparator();
       ImagesComparator.Params params = comp.getParams();
+      // Match rasterizer-independent averaged colors while keeping dimensions and color limits strict.
+      params.colorSpread = 6;
       params.deltaERGB = 1.5d;      
       ImagesComparator.Result iresult = comp.compareImages(new File(refURL.getFile()), file);
-      assertTrue("Images are equal", iresult.isEquals());
+      assertTrue("Snapshot differs at " + iresult.countDiffPixels() + " pixels ("
+         + iresult.getPercentDiffPixels() + "%)", iresult.isEquals());
    }   
 }

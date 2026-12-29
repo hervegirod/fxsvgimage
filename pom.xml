@@ -97,6 +97,31 @@
       <plugins>
          <plugin>
             <groupId>org.codehaus.mojo</groupId>
+            <artifactId>animal-sniffer-maven-plugin</artifactId>
+            <version>1.27</version>
+            <configuration>
+               <signature>
+                  <groupId>org.codehaus.mojo.signature</groupId>
+                  <artifactId>java18</artifactId>
+                  <version>1.0</version>
+               </signature>
+               <ignores>
+                  <!-- These APIs are checked by the Java 8 + JavaFX CI build. -->
+                  <ignore>javafx.*</ignore>
+               </ignores>
+            </configuration>
+            <executions>
+               <execution>
+                  <id>check-java8-api</id>
+                  <phase>verify</phase>
+                  <goals>
+                     <goal>check</goal>
+                  </goals>
+               </execution>
+            </executions>
+         </plugin>
+         <plugin>
+            <groupId>org.codehaus.mojo</groupId>
             <artifactId>build-helper-maven-plugin</artifactId>
             <version>3.6.1</version>
             <executions>
@@ -205,6 +230,35 @@
    </build>
 
    <profiles>
+      <profile>
+         <!-- JavaFX is no longer bundled with the JDK starting with Java 11. -->
+         <id>openjfx</id>
+         <activation>
+            <jdk>[11,)</jdk>
+            <property>
+               <name>skip.openjfx</name>
+               <value>!true</value>
+            </property>
+         </activation>
+         <properties>
+            <javafx.version>17.0.21</javafx.version>
+         </properties>
+         <dependencies>
+            <!-- The application supplies JavaFX at runtime, including on Java 8. -->
+            <dependency>
+               <groupId>org.openjfx</groupId>
+               <artifactId>javafx-controls</artifactId>
+               <version>${javafx.version}</version>
+               <scope>provided</scope>
+            </dependency>
+            <dependency>
+               <groupId>org.openjfx</groupId>
+               <artifactId>javafx-swing</artifactId>
+               <version>${javafx.version}</version>
+               <scope>provided</scope>
+            </dependency>
+         </dependencies>
+      </profile>
       <profile>
          <!--
          Note: To be able to sign and publish you need to add the below section to you ~/.m2/settings.xml

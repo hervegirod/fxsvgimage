@@ -48,6 +48,7 @@ public class JFXInvoker {
    private JFXInvoker() {
       // make sure that the JavaFX Platform is initialized, the Panel is not used
       JFXPanel jfxPanel = new JFXPanel();
+      Platform.setImplicitExit(false);
    }
 
    /**
@@ -80,12 +81,11 @@ public class JFXInvoker {
          } catch (InterruptedException ex) {
             // we don't show any exception here, because the user is just canceling the action
          } catch (ExecutionException ex) {
-            // here we try to get the ExecutionException cause, which should be the exception which originates the problem
-            Exception th = ex;
-            if (ex.getCause() != null) {
-               th = (Exception) ex.getCause();
+            Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+            if (cause instanceof Error) {
+               throw (Error) cause;
             }
-            throw th;
+            throw cause instanceof Exception ? (Exception) cause : ex;
          }
       }
    }

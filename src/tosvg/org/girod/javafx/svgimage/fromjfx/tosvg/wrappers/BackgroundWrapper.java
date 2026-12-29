@@ -134,7 +134,7 @@ public class BackgroundWrapper {
    }
 
    /**
-    * Return the mean width value of the corners Radii.
+    * Return twice the mean horizontal corner radius, for a rounded rectangle's arc width.
     *
     * @return the mean width value of the corners Radii
     */
@@ -142,15 +142,15 @@ public class BackgroundWrapper {
       if (radii == null) {
          return 0;
       } else {
-         // don't know why we need to divide by 2 because then it is not a radius anymore...
+         // AWT uses arc diameters; the SVG converter divides this value by two for rx.
          double mean = (radii.getBottomLeftHorizontalRadius() + radii.getBottomRightHorizontalRadius()
-            + radii.getTopLeftHorizontalRadius() + radii.getTopRightHorizontalRadius()) / 8d;
+            + radii.getTopLeftHorizontalRadius() + radii.getTopRightHorizontalRadius()) / 2d;
          return (int) mean;
       }
    }
 
    /**
-    * Return the mean height value of the corners Radii.
+    * Return twice the mean vertical corner radius, for a rounded rectangle's arc height.
     *
     * @return the mean height value of the corners Radii
     */
@@ -159,7 +159,7 @@ public class BackgroundWrapper {
          return 0;
       } else {
          double mean = (radii.getBottomLeftVerticalRadius() + radii.getBottomRightVerticalRadius()
-            + radii.getTopLeftVerticalRadius() + radii.getTopRightVerticalRadius()) / 8d;
+            + radii.getTopLeftVerticalRadius() + radii.getTopRightVerticalRadius()) / 2d;
          return (int) mean;
       }
    }

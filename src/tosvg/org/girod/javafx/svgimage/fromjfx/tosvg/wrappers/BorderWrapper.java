@@ -32,6 +32,7 @@ the project website at the project page on https://github.com/hervegirod/fxsvgim
  */
 package org.girod.javafx.svgimage.fromjfx.tosvg.wrappers;
 
+import javafx.geometry.Insets;
 import javafx.scene.layout.BorderStrokeStyle;
 import javafx.scene.layout.CornerRadii;
 import javafx.scene.paint.Paint;
@@ -51,6 +52,17 @@ public class BorderWrapper {
    private BorderStrokeStyle strokeStyle = null;
    private double x = 0;
    private double y = 0;
+   private Insets insets = Insets.EMPTY;
+
+   /** @return the border stroke insets */
+   public Insets getInsets() {
+      return insets;
+   }
+
+   /** @param insets the border stroke insets */
+   public void setInsets(Insets insets) {
+      this.insets = insets;
+   }
 
    /**
     * Constructor.
@@ -160,7 +172,7 @@ public class BorderWrapper {
    }
 
    /**
-    * Return the mean width value of the corners Radii.
+    * Return twice the mean horizontal corner radius, for a rounded rectangle's arc width.
     *
     * @return the mean width value of the corners Radii
     */
@@ -169,13 +181,13 @@ public class BorderWrapper {
          return 0;
       } else {
          double mean = (radii.getBottomLeftHorizontalRadius() + radii.getBottomRightHorizontalRadius()
-            + radii.getTopLeftHorizontalRadius() + radii.getTopRightHorizontalRadius()) / 8d;
+            + radii.getTopLeftHorizontalRadius() + radii.getTopRightHorizontalRadius()) / 2d;
          return (int) mean;
       }
    }
 
    /**
-    * Return the mean height value of the corners Radii.
+    * Return twice the mean vertical corner radius, for a rounded rectangle's arc height.
     *
     * @return the mean height value of the corners Radii
     */
@@ -184,7 +196,7 @@ public class BorderWrapper {
          return 0;
       } else {
          double mean = (radii.getBottomLeftVerticalRadius() + radii.getBottomRightVerticalRadius()
-            + radii.getTopLeftVerticalRadius() + radii.getTopRightVerticalRadius()) / 8d;
+            + radii.getTopLeftVerticalRadius() + radii.getTopRightVerticalRadius()) / 2d;
          return (int) mean;
       }
    }

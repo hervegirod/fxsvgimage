@@ -85,7 +85,8 @@ public class SVGLoaderLinearGradientTest {
    @Test
    public void testLinearGradient() throws Exception {
       System.out.println("SVGLoaderLinearGradientTest : testLinearGradient");
-      URL url = this.getClass().getResource("linearGradient.svg");
+      URL url = this.getClass().getResource("lineargradient.svg");
+      assertNotNull("Gradient fixture must exist", url);
       SVGImage result = SVGLoader.load(url);
       assertNotNull("SVGImage should not be null", result);
 

@@ -65,11 +65,11 @@ public class SVGConverter extends AbstractJFXConverter<SVGConverterDelegate> {
    /**
     * Create a SVG converter.
     *
-    * @param defaultParams the default parameters
+    * @param defaultParams the default parameters, or null to use library defaults
     */
    public SVGConverter(ConverterParameters defaultParams) {
-      super();
-      this.delegate = new SVGConverterDelegate(defaultParams);
+      super(defaultParams == null ? new ConverterParameters() : defaultParams);
+      this.delegate = new SVGConverterDelegate(this.defaultParams);
    }
 
    /**

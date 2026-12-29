@@ -61,6 +61,9 @@ public abstract class AbstractSVGConverterUtils {
 
    protected abstract Node getContent();
 
+   protected void prepareForExport(Node content) {
+   }
+
    public void convert(File file) throws Exception {
       convert(file, null, null);
    }
@@ -108,6 +111,7 @@ public abstract class AbstractSVGConverterUtils {
       root.getChildren().add(node);
       stage.show();
       root.applyCss();
+      prepareForExport(node);
 
       ConverterParameters _params;
       if (params != null) {
