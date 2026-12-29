@@ -24,7 +24,7 @@ For maven do the following:
     <dependency>
       <groupId>com.github.hervegirod</groupId>
       <artifactId>fxsvgimage</artifactId>
-      <version>1.9.2</version>
+      <version>1.9.3</version>
     </dependency>
 ```
 
@@ -33,12 +33,12 @@ For maven do the following:
     <dependency>
       <groupId>com.github.hervegirod</groupId>
       <artifactId>fxsvgimage</artifactId>
-      <version>1.9.2</version>
+      <version>1.9.3</version>
     </dependency>
     <dependency>
       <groupId>com.github.hervegirod</groupId>
       <artifactId>fxsvgimage</artifactId>
-      <version>1.9.2</version>
+      <version>1.9.3</version>
       <classifier>cssparser</classifier>
     </dependency>
 ```
@@ -51,10 +51,10 @@ repositories {
 }
 dependencies {
   // Core only
-  implementation 'com.github.hervegirod:fxsvgimage:1.9.2'
+  implementation 'com.github.hervegirod:fxsvgimage:1.9.3'
 
   // Add this for CSS stylesheet support
-  implementation 'com.github.hervegirod:fxsvgimage:1.9.2:cssparser'
+  implementation 'com.github.hervegirod:fxsvgimage:1.9.3:cssparser'
 }
 ```
 See https://jitpack.io/ for info on the syntax for other build systems such as sbt, leiningen etc.
@@ -89,7 +89,7 @@ and on JDK 11, 17 and 25. It then reruns that suite against the packaged jars on
 without recompilation. A Linux ARM64 job also runs the full suite with the default native dependencies.
 
 This fix requires a new release tag (or a branch/commit dependency) on JitPack; it does not
-change artifacts for the existing `1.9.2` tag.
+change artifacts for the existing `1.9.3` tag.
 
 # Usage
 This tools allows to allows to convert a SVG file to a JavaFX Node tree or an Image. Just calls one of the static `load` methods, for example:

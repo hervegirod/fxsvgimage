@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2021, 2022, 2025, 2026 Hervé Girod
+Copyright (c) 2021, 2022, 2025, 2026 Hervé Girod, Per Nyfelt
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -87,7 +87,7 @@ import org.xml.sax.SAXException;
 /**
  * This class allows to load a svg file and convert it to an Image or a JavaFX tree.
  *
- * @version 1.7.1
+ * @version 1.9.3
  */
 public class SVGLoader implements SVGTags {
    private final SVGContent content;

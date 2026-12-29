@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2022, 2025, 2026 Hervé Girod
+Copyright (c) 2022, 2025, 2026 Hervé Girod, Per Nyfelt
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -49,7 +49,7 @@ import org.girod.javafx.svgimage.fromjfx.tosvg.xml.XMLRoot;
 /**
  * The JavaFX to SVG converter.
  *
- * @version 1.9.2
+ * @version 1.9.3
  */
 public class SVGConverter extends AbstractJFXConverter<SVGConverterDelegate> {
    private File file = null;

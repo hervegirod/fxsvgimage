@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2022, 2026 Hervé Girod
+Copyright (c) 2022, 2026 Hervé Girod, Per Nyfelt
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -74,7 +74,7 @@ import org.girod.javafx.svgimage.fromjfx.tosvg.xml.XMLNode;
 /**
  * A converter which convert Shapes.
  *
- * @version 1.9.2
+ * @version 1.9.3
  */
 public class ShapeConverter extends AbstractSVGConverter implements DefaultStrokeValues {
    private Shape shape = null;

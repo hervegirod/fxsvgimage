@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2022, 2026 Hervé Girod
+Copyright (c) 2022, 2026 Hervé Girod, Per Nyfelt
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -40,7 +40,7 @@ import javafx.scene.paint.Paint;
 /**
  * Wraps the definition for an element in the list associated with a JavaFX Background.
  *
- * @version 1.7.3
+ * @version 1.9.3
  */
 public class BackgroundWrapper {
    private Paint paint = null;

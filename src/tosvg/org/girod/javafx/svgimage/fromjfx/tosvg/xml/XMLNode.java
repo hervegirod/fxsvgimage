@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2022, Hervé Girod
+Copyright (c) 2022, Hervé Girod, Per Nyfelt
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -44,7 +44,7 @@ import java.util.TreeMap;
 /**
  * A Node in an XML File.
  *
- * @since 1.0
+ * @version 1.9.3
  */
 public class XMLNode {
    /**

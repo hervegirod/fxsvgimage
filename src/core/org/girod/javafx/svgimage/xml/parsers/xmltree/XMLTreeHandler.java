@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2021, 2022, 2025, 2026 Hervé Girod
+Copyright (c) 2021, 2022, 2025, 2026 Hervé Girod, Per Nyfelt
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -45,7 +45,7 @@ import org.xml.sax.ext.DefaultHandler2;
 /**
  * Parse an XML File and return the associated tree of Nodes.
  *
- * @version 1.6
+ * @version 1.9.3
  */
 public class XMLTreeHandler extends DefaultHandler2 {
    private static final String STYLESHEET_TARGET = "xml-stylesheet";

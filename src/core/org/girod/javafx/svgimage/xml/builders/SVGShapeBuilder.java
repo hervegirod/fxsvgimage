@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2021, 2022, 2025, 2026 Hervé Girod
+Copyright (c) 2021, 2022, 2025, 2026 Hervé Girod, Per Nyfelt
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -86,7 +86,7 @@ import org.girod.javafx.svgimage.xml.parsers.xmltree.ElementNode;
 /**
  * The shape builder.
  *
- * @version 1.9
+ * @version 1.9.3
  */
 public class SVGShapeBuilder implements SVGTags {
    private static final Pattern NUMBER = Pattern.compile("\\d+");
