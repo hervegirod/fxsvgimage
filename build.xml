@@ -172,7 +172,8 @@
             <include name="viewSvg.groovy"/>    
             <include name="viewSvg.sh"/>   
             <include name="build.xml"/>
-            <include name="pom.xml"/>            
+            <include name="pom.xml"/>      
+            <include name="jitpack.yml"/>         
          </fileset>
       </zip>
       <!-- zip test source files  -->
