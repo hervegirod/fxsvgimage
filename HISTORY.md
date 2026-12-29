@@ -1,5 +1,8 @@
 # History
 
+# 1.9.4
+- Fix the Maven build
+
 # 1.9.3
 Thanks a lot for all the fixes by Per Nyfelt
 - Fix #131: Restore JitPack builds on JDK 17 with provided OpenJFX dependencies and verify the full suite across Java versions and Linux ARM64
