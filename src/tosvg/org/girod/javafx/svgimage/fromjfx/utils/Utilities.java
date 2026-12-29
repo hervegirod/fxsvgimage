@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2026 Hervé Girod
+Copyright (c) 2026 Hervé Girod, Per Nyfelt
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -77,7 +77,7 @@ import org.girod.javafx.svgimage.fromjfx.NodeConverter;
 /**
  * A utilities class.
  *
- * @since 1.8
+ * @version 1.9.3
  */
 public class Utilities implements CSSProperties {
 

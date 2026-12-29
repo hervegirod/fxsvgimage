@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2022, Hervé Girod
+Copyright (c) 2022, Hervé Girod, Per Nyfelt
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -44,7 +44,7 @@ import javafx.scene.paint.Paint;
  * For the moment we only support Borders with Paint, and with only one Paint and width for all the Region. This wrapper is
  * only used for Regions with a custom shape; the strokes of rectangular Regions are converted side by side.
  *
- * @since 1.8
+ * @version 1.9.3
  */
 public class BorderWrapper {
    private Paint paint = null;
